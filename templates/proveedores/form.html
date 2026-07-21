@@ -1,28 +1,33 @@
 {% extends 'base.html' %}
 {% from '_components/form_field.html' import text_field, checkbox_field %}
+{% set errors = errors or {} %}
 
 {% block title %}{% if mode == 'create' %}Nuevo{% else %}Editar{% endif %} proveedor{% endblock %}
+{% block page_title %}{% if mode == 'create' %}Nuevo{% else %}Editar{% endif %} proveedor{% endblock %}
 
 {% block content %}
 <div class="mb-3">
     <a href="{{ url_for('proveedores.list_view') }}" class="btn btn-link p-0">&larr; Volver al listado</a>
 </div>
 
-<h1 class="h3 mb-4">{% if mode == 'create' %}Nuevo{% else %}Editar{% endif %} proveedor</h1>
+<div class="page-header">
+    <div>
+        <h1>{% if mode == 'create' %}Nuevo proveedor{% else %}Editar proveedor{% endif %}</h1>
+        <p class="page-subtitle">{% if mode == 'create' %}Sumá un proveedor para asociar productos.{% endif %}</p>
+    </div>
+</div>
 
 <form method="POST" novalidate class="card shadow-sm">
     <div class="card-body">
-        {% set nombre_val = item.nombre if item.nombre is defined else (item.get('nombre', '') if item else '') %}
-        {% set email_val = item.email if item.email is defined else (item.get('email', '') if item else '') %}
-        {% set telefono_val = item.telefono if item.telefono is defined else (item.get('telefono', '') if item else '') %}
-        {% set drogueria_val = item.drogueria if item.drogueria is defined else (item.get('drogueria', '') if item else '') %}
-        {% set activo_checked = item.activo if item.activo is defined else (item.get('activo', True) if item else True) %}
+        {% set v = item or {} %}
 
-        {{ text_field('nombre', 'Nombre', nombre_val, required=True) }}
-        {{ text_field('email', 'Email', email_val, type='email') }}
-        {{ text_field('telefono', 'Teléfono', telefono_val) }}
-        {{ text_field('drogueria', 'Droguería', drogueria_val) }}
-        {{ checkbox_field('activo', 'Activo', activo_checked) }}
+        {{ text_field('nombre', 'Nombre', v.get('nombre',''), required=True, errors=errors, help_text='Razón social o nombre comercial.') }}
+        <div class="row">
+            <div class="col-md-6">{{ text_field('email', 'Email', v.get('email',''), type='email', errors=errors) }}</div>
+            <div class="col-md-6">{{ text_field('telefono', 'Teléfono', v.get('telefono',''), errors=errors) }}</div>
+        </div>
+        {{ text_field('drogueria', 'Droguería', v.get('drogueria',''), errors=errors) }}
+        {{ checkbox_field('activo', 'Activo', v.get('activo', True)) }}
     </div>
     <div class="card-footer d-flex justify-content-end gap-2 bg-white">
         <a href="{{ url_for('proveedores.list_view') }}" class="btn btn-secondary">Cancelar</a>

@@ -1,18 +1,19 @@
 """Supabase client singleton with lazy initialization."""
+
 from __future__ import annotations
 
 import os
-from typing import Optional
 
 try:
     from supabase import Client, create_client
 except ImportError:  # pragma: no cover - allows syntax checking without supabase installed
     Client = object  # type: ignore[assignment,misc]
+
     def create_client(*_args, **_kwargs):  # type: ignore[no-redef]
         raise RuntimeError('supabase package is not installed. Run: pip install -r requirements.txt')
 
 
-_client: Optional[Client] = None
+_client: Client | None = None
 
 
 def get_supabase() -> Client:

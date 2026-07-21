@@ -1,14 +1,15 @@
 """Dashboard blueprint — KPI cards and charts."""
+
 from __future__ import annotations
 
 from collections import defaultdict
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, timedelta
 from typing import Any
 
-from flask import Blueprint, render_template
+from flask import Blueprint, flash, render_template
 
-from db import get_supabase
 from app.utils import stock_status
+from db import get_supabase
 
 bp = Blueprint('dashboard', __name__)
 
@@ -19,52 +20,86 @@ def _safe(resp: Any) -> list[dict[str, Any]]:
 
 @bp.route('/')
 def index() -> str:
-    db = get_supabase()
     today = date.today()
 
-    # --- KPI: ventas hoy ---
-    ventas_hoy_resp = (
-        db.table('ventas')
-        .select('cantidad,precio_unitario,fecha')
-        .gte('fecha', f'{today.isoformat()}T00:00:00')
-        .lte('fecha', f'{today.isoformat()}T23:59:59')
-        .execute()
-    )
-    ventas_hoy = _safe(ventas_hoy_resp)
+    ventas_hoy: list[dict[str, Any]] = []
+    productos: list[dict[str, Any]] = []
+    clientes_espera_count = 0
+    ventas_7d: list[dict[str, Any]] = []
+    top_raw: list[dict[str, Any]] = []
+
+    try:
+        db = get_supabase()
+
+        try:
+            ventas_hoy_resp = (
+                db.table('ventas')
+                .select('cantidad,precio_unitario,fecha')
+                .gte('fecha', f'{today.isoformat()}T00:00:00')
+                .lte('fecha', f'{today.isoformat()}T23:59:59')
+                .execute()
+            )
+            ventas_hoy = _safe(ventas_hoy_resp)
+        except Exception as exc:
+            flash(f'No se pudo cargar ventas de hoy: {exc}', 'warning')
+
+        try:
+            productos_resp = (
+                db.table('productos')
+                .select('id,nombre,categoria,stock_actual,stock_minimo,punto_reorden,activo')
+                .eq('activo', True)
+                .execute()
+            )
+            productos = _safe(productos_resp)
+        except Exception as exc:
+            flash(f'No se pudo cargar el catálogo: {exc}', 'warning')
+
+        try:
+            clientes_espera_resp = (
+                db.table('clientes_alerta').select('id', count='exact').eq('estado', 'pendiente').execute()
+            )
+            clientes_espera_count = clientes_espera_resp.count or 0
+        except Exception as exc:
+            flash(f'No se pudo cargar la lista de espera: {exc}', 'warning')
+
+        seven_days_ago = today - timedelta(days=6)
+        try:
+            ventas_7d_resp = (
+                db.table('ventas')
+                .select('fecha,cantidad,precio_unitario')
+                .gte('fecha', f'{seven_days_ago.isoformat()}T00:00:00')
+                .execute()
+            )
+            ventas_7d = _safe(ventas_7d_resp)
+        except Exception as exc:
+            flash(f'No se pudo cargar el historial de ventas: {exc}', 'warning')
+
+        thirty_days_ago = today - timedelta(days=30)
+        try:
+            top_resp = (
+                db.table('ventas')
+                .select('producto_id,cantidad')
+                .gte('fecha', f'{thirty_days_ago.isoformat()}T00:00:00')
+                .execute()
+            )
+            top_raw = _safe(top_resp)
+        except Exception as exc:
+            flash(f'No se pudo cargar el top de productos: {exc}', 'warning')
+    except Exception:
+        # Connection-level failure (Supabase unreachable / no env). Render with
+        # empty data so the page still loads and the user can see the menu.
+        flash('No se pudo conectar con la base de datos. Verificá la configuración.', 'danger')
+
     ventas_hoy_count = len(ventas_hoy)
     monto_ventas_hoy = sum((v.get('cantidad') or 0) * (v.get('precio_unitario') or 0) for v in ventas_hoy)
     ticket_promedio_hoy = monto_ventas_hoy / ventas_hoy_count if ventas_hoy_count else 0.0
 
-    # --- KPI: stock crítico + datos para gráficos de stock ---
-    productos_resp = (
-        db.table('productos')
-        .select('id,nombre,categoria,stock_actual,stock_minimo,punto_reorden,activo')
-        .eq('activo', True)
-        .execute()
-    )
-    productos = _safe(productos_resp)
     stock_critico_count = sum(
         1 for p in productos if (p.get('stock_actual') or 0) <= (p.get('stock_minimo') or 0)
     )
 
-    # --- KPI: clientes en espera ---
-    clientes_espera_resp = (
-        db.table('clientes_alerta')
-        .select('id', count='exact')
-        .eq('estado', 'pendiente')
-        .execute()
-    )
-    clientes_espera_count = clientes_espera_resp.count or 0
-
     # --- Chart 1: ventas últimos 7 días (line) ---
     seven_days_ago = today - timedelta(days=6)
-    ventas_7d_resp = (
-        db.table('ventas')
-        .select('fecha,cantidad,precio_unitario')
-        .gte('fecha', f'{seven_days_ago.isoformat()}T00:00:00')
-        .execute()
-    )
-    ventas_7d = _safe(ventas_7d_resp)
     daily_totals: dict[str, float] = defaultdict(float)
     for v in ventas_7d:
         f = v.get('fecha')
@@ -80,14 +115,6 @@ def index() -> str:
         chart_montos.append(round(daily_totals.get(d.isoformat(), 0.0), 2))
 
     # --- Chart 2: top 10 productos últimos 30 días (horizontal bar) ---
-    thirty_days_ago = today - timedelta(days=30)
-    top_resp = (
-        db.table('ventas')
-        .select('producto_id,cantidad')
-        .gte('fecha', f'{thirty_days_ago.isoformat()}T00:00:00')
-        .execute()
-    )
-    top_raw = _safe(top_resp)
     product_totals: dict[int, int] = defaultdict(int)
     for v in top_raw:
         pid = v.get('producto_id')
@@ -97,13 +124,14 @@ def index() -> str:
     top_names: list[str] = []
     top_qtys: list[int] = []
     if product_totals:
-        names_resp = (
-            db.table('productos')
-            .select('id,nombre')
-            .in_('id', list(product_totals.keys()))
-            .execute()
-        )
-        name_map = {p['id']: p.get('nombre') or 'Desconocido' for p in _safe(names_resp)}
+        try:
+            db = get_supabase()
+            names_resp = (
+                db.table('productos').select('id,nombre').in_('id', list(product_totals.keys())).execute()
+            )
+            name_map = {p['id']: p.get('nombre') or 'Desconocido' for p in _safe(names_resp)}
+        except Exception:
+            name_map = {}
         for pid, qty in sorted(product_totals.items(), key=lambda kv: kv[1], reverse=True)[:10]:
             top_names.append(name_map.get(pid, 'Desconocido'))
             top_qtys.append(qty)
@@ -140,4 +168,6 @@ def index() -> str:
         chart_status_labels=chart_status_labels,
         chart_status_values=chart_status_values,
         today=today.strftime('%d/%m/%Y'),
+        hay_productos=bool(productos),
+        hay_ventas=bool(ventas_hoy or ventas_7d),
     )

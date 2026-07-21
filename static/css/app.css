@@ -869,3 +869,77 @@ a:hover {
 .reciente-chip .badge {
     font-weight: 500;
 }
+
+/* ---------------------------------------------------------------------------
+ * 17. Error page (404 / 500 / 405)
+ * ------------------------------------------------------------------------ */
+
+.error-page {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1rem;
+    min-height: 60vh;
+}
+
+.error-card {
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    padding: 2.5rem 2rem;
+    max-width: 560px;
+    width: 100%;
+    text-align: center;
+    box-shadow: var(--shadow-md);
+}
+
+.error-code {
+    font-size: 4.5rem;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--color-primary);
+    letter-spacing: -0.04em;
+    margin-bottom: 0.5rem;
+}
+
+.error-title {
+    font-size: 1.35rem;
+    font-weight: 600;
+    margin: 0 0 0.75rem 0;
+    color: var(--color-text);
+}
+
+.error-message {
+    color: var(--color-text-muted);
+    margin: 0 0 1.5rem 0;
+    line-height: 1.5;
+}
+
+.error-actions {
+    display: flex;
+    gap: 0.75rem;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+/* ---------------------------------------------------------------------------
+ * 18. Form section heading + utility helpers
+ * ------------------------------------------------------------------------ */
+
+.form-section-heading {
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--color-text-muted);
+    margin: 0 0 1rem 0;
+}
+
+h2.form-section-heading {
+    border-bottom: 1px solid var(--color-border);
+    padding-bottom: 0.5rem;
+}
+
+.text-danger.small {
+    font-size: 0.85rem;
+}

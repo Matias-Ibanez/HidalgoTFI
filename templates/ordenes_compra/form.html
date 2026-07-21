@@ -1,14 +1,21 @@
 {% extends 'base.html' %}
 {% from '_components/form_field.html' import select_field, number_field, text_field, textarea_field %}
+{% set errors = errors or {} %}
 
 {% block title %}{% if mode == 'create' %}Nueva{% else %}Editar{% endif %} orden de compra{% endblock %}
+{% block page_title %}{% if mode == 'create' %}Nueva{% else %}Editar{% endif %} orden de compra{% endblock %}
 
 {% block content %}
 <div class="mb-3">
     <a href="{{ url_for('ordenes_compra.list_view') }}" class="btn btn-link p-0">&larr; Volver al listado</a>
 </div>
 
-<h1 class="h3 mb-4">{% if mode == 'create' %}Nueva{% else %}Editar{% endif %} orden de compra</h1>
+<div class="page-header">
+    <div>
+        <h1>{% if mode == 'create' %}Nueva orden de compra{% else %}Editar orden de compra{% endif %}</h1>
+        <p class="page-subtitle">{% if mode == 'create' %}Generá una orden a un proveedor.{% endif %}</p>
+    </div>
+</div>
 
 <form method="POST" novalidate class="card shadow-sm">
     <div class="card-body">
@@ -19,21 +26,21 @@
         {% endfor %}
 
         <div class="row">
-            <div class="col-md-8">{{ select_field('proveedor_id', 'Proveedor', prov_opts, v.get('proveedor_id',''), required=True) }}</div>
-            <div class="col-md-4">{{ select_field('estado', 'Estado', estados, v.get('estado','enviada'), required=True) }}</div>
+            <div class="col-md-8">{{ select_field('proveedor_id', 'Proveedor', prov_opts, v.get('proveedor_id',''), required=True, errors=errors) }}</div>
+            <div class="col-md-4">{{ select_field('estado', 'Estado', estados, v.get('estado','enviada'), required=True, errors=errors) }}</div>
         </div>
 
         <div class="row">
-            <div class="col-md-6">{{ number_field('monto_estimado', 'Monto estimado', v.get('monto_estimado',0)) }}</div>
-            <div class="col-md-6">{{ number_field('monto_real', 'Monto real (al recibir)', v.get('monto_real','')) }}</div>
+            <div class="col-md-6">{{ number_field('monto_estimado', 'Monto estimado', v.get('monto_estimado',0), errors=errors) }}</div>
+            <div class="col-md-6">{{ number_field('monto_real', 'Monto real (al recibir)', v.get('monto_real',''), errors=errors) }}</div>
         </div>
 
         <div class="row">
-            <div class="col-md-6">{{ text_field('numero_remito', 'Número de remito', v.get('numero_remito','')) }}</div>
-            <div class="col-md-6">{{ text_field('fecha_recepcion', 'Fecha de recepción', v.get('fecha_recepcion',''), placeholder='YYYY-MM-DD o ISO 8601') }}</div>
+            <div class="col-md-6">{{ text_field('numero_remito', 'Número de remito', v.get('numero_remito',''), errors=errors) }}</div>
+            <div class="col-md-6">{{ text_field('fecha_recepcion', 'Fecha de recepción', v.get('fecha_recepcion',''), placeholder='YYYY-MM-DD o ISO 8601', errors=errors) }}</div>
         </div>
 
-        {{ textarea_field('notas', 'Notas', v.get('notas',''), rows=3) }}
+        {{ textarea_field('notas', 'Notas', v.get('notas',''), rows=3, errors=errors) }}
     </div>
     <div class="card-footer d-flex justify-content-end gap-2 bg-white">
         <a href="{{ url_for('ordenes_compra.list_view') }}" class="btn btn-secondary">Cancelar</a>

@@ -50,8 +50,8 @@
                 <li class="list-group-item"><span class="text-muted">Stock mínimo:</span> {{ item.stock_minimo or 0 }}</li>
                 <li class="list-group-item"><span class="text-muted">Punto de reorden:</span> {{ item.punto_reorden or 0 }}</li>
                 <li class="list-group-item"><span class="text-muted">Última venta:</span> {{ item.fecha_ultima_venta or '—' }}</li>
-                <li class="list-group-item"><span class="text-muted">Precio compra:</span> ${{ '{:,.2f}'.format(item.precio_compra or 0).replace(',', 'X').replace('.', ',').replace('X', '.') }}</li>
-                <li class="list-group-item"><span class="text-muted">Precio venta:</span> <strong>${{ '{:,.2f}'.format(item.precio_venta or 0).replace(',', 'X').replace('.', ',').replace('X', '.') }}</strong></li>
+                <li class="list-group-item"><span class="text-muted">Precio compra:</span> {{ (item.precio_compra or 0)|ars }}</li>
+                <li class="list-group-item"><span class="text-muted">Precio venta:</span> <strong>{{ (item.precio_venta or 0)|ars }}</strong></li>
                 <li class="list-group-item"><span class="text-muted">Proveedor:</span>
                     {% if proveedor %}<a href="{{ url_for('proveedores.detail', proveedor_id=proveedor.id) }}">{{ proveedor.nombre }}</a>{% else %}—{% endif %}
                 </li>

@@ -1,10 +1,11 @@
-{% macro text_field(name, label, value='', type='text', required=False, placeholder='', help_text='', error=None, autocomplete='off') %}
+{% macro text_field(name, label, value='', type='text', required=False, placeholder='', help_text='', error=None, autocomplete='off', errors=None) %}
+{% set err = error or (errors.get(name) if errors is defined and errors else None) %}
 <div class="mb-3">
     <label for="field-{{ name }}" class="form-label">
         {{ label }}{% if required %} <span class="text-danger">*</span>{% endif %}
     </label>
     <input type="{{ type }}"
-           class="form-control {% if error %}is-invalid{% endif %}"
+           class="form-control {% if err %}is-invalid{% endif %}"
            id="field-{{ name }}"
            name="{{ name }}"
            value="{{ value if value is not none else '' }}"
@@ -12,34 +13,37 @@
            {% if placeholder %}placeholder="{{ placeholder }}"{% endif %}
            {% if autocomplete %}autocomplete="{{ autocomplete }}"{% endif %}>
     {% if help_text %}<div class="form-text">{{ help_text }}</div>{% endif %}
-    {% if error %}<div class="invalid-feedback">{{ error }}</div>{% endif %}
+    {% if err %}<div class="invalid-feedback">{{ err }}</div>{% endif %}
 </div>
 {% endmacro %}
 
-{% macro number_field(name, label, value='', required=False, step='any', placeholder='', help_text='', error=None) %}
+{% macro number_field(name, label, value='', required=False, step='any', placeholder='', help_text='', error=None, errors=None) %}
+{% set err = error or (errors.get(name) if errors is defined and errors else None) %}
 <div class="mb-3">
     <label for="field-{{ name }}" class="form-label">
         {{ label }}{% if required %} <span class="text-danger">*</span>{% endif %}
     </label>
     <input type="number"
-           class="form-control {% if error %}is-invalid{% endif %}"
+           class="form-control {% if err %}is-invalid{% endif %}"
            id="field-{{ name }}"
            name="{{ name }}"
            value="{{ value if value is not none else '' }}"
            step="{{ step }}"
+           min="0"
            {% if required %}required{% endif %}
            {% if placeholder %}placeholder="{{ placeholder }}"{% endif %}>
     {% if help_text %}<div class="form-text">{{ help_text }}</div>{% endif %}
-    {% if error %}<div class="invalid-feedback">{{ error }}</div>{% endif %}
+    {% if err %}<div class="invalid-feedback">{{ err }}</div>{% endif %}
 </div>
 {% endmacro %}
 
-{% macro select_field(name, label, options, selected='', required=False, help_text='', error=None) %}
+{% macro select_field(name, label, options, selected='', required=False, help_text='', error=None, errors=None) %}
+{% set err = error or (errors.get(name) if errors is defined and errors else None) %}
 <div class="mb-3">
     <label for="field-{{ name }}" class="form-label">
         {{ label }}{% if required %} <span class="text-danger">*</span>{% endif %}
     </label>
-    <select class="form-select {% if error %}is-invalid{% endif %}"
+    <select class="form-select {% if err %}is-invalid{% endif %}"
             id="field-{{ name }}"
             name="{{ name }}"
             {% if required %}required{% endif %}>
@@ -52,7 +56,7 @@
         {% endfor %}
     </select>
     {% if help_text %}<div class="form-text">{{ help_text }}</div>{% endif %}
-    {% if error %}<div class="invalid-feedback">{{ error }}</div>{% endif %}
+    {% if err %}<div class="invalid-feedback">{{ err }}</div>{% endif %}
 </div>
 {% endmacro %}
 
@@ -64,15 +68,16 @@
 </div>
 {% endmacro %}
 
-{% macro textarea_field(name, label, value='', required=False, rows=3, help_text='', error=None) %}
+{% macro textarea_field(name, label, value='', required=False, rows=3, help_text='', error=None, errors=None) %}
+{% set err = error or (errors.get(name) if errors is defined and errors else None) %}
 <div class="mb-3">
     <label for="field-{{ name }}" class="form-label">
         {{ label }}{% if required %} <span class="text-danger">*</span>{% endif %}
     </label>
-    <textarea class="form-control {% if error %}is-invalid{% endif %}"
+    <textarea class="form-control {% if err %}is-invalid{% endif %}"
               id="field-{{ name }}" name="{{ name }}" rows="{{ rows }}"
               {% if required %}required{% endif %}>{{ value if value is not none else '' }}</textarea>
     {% if help_text %}<div class="form-text">{{ help_text }}</div>{% endif %}
-    {% if error %}<div class="invalid-feedback">{{ error }}</div>{% endif %}
+    {% if err %}<div class="invalid-feedback">{{ err }}</div>{% endif %}
 </div>
 {% endmacro %}

@@ -1,4 +1,5 @@
 """Stock operations: transition detection + webhook notifications + stock mutation."""
+
 from __future__ import annotations
 
 import logging
@@ -82,7 +83,10 @@ def check_and_notify_transition(
             notify_stock_critico(product, webhook_status)
             logger.info(
                 'stock transition fired webhook: producto %s, %s -> %s, status=%s',
-                producto_id, old_status, new_status, webhook_status,
+                producto_id,
+                old_status,
+                new_status,
+                webhook_status,
             )
             return webhook_status
         return None
@@ -130,8 +134,7 @@ def notify_venta(venta: dict[str, Any], producto: dict[str, Any]) -> bool:
     try:
         response = requests.post(url, json=payload, timeout=5)
         response.raise_for_status()
-        logger.info('n8n venta webhook delivered: venta_id=%s status=%s',
-                    venta.get('id'), payload['status'])
+        logger.info('n8n venta webhook delivered: venta_id=%s status=%s', venta.get('id'), payload['status'])
         return True
     except Exception as exc:
         logger.warning('n8n venta webhook failed: %s', exc)

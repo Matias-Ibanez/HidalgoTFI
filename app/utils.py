@@ -1,14 +1,15 @@
 """Reusable formatters and helpers used across templates and routes."""
+
 from __future__ import annotations
 
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Any, Optional
+from typing import Any
 
 PAGE_SIZE_DEFAULT: int = 50
 
 
-def format_currency(value: Optional[float | int | Decimal]) -> str:
+def format_currency(value: float | int | Decimal | None) -> str:
     """Format a number as ARS currency: $1.234,50."""
     if value is None:
         return '$0,00'
@@ -136,12 +137,17 @@ def to_float(value: Any, default: float = 0.0) -> float:
         return default
 
 
-def to_bool(value: Any) -> bool:
-    """Treat 'on', 'true', '1', True, 1 as True."""
+def to_bool(value: Any, default: bool = False) -> bool:
+    """Treat 'on', 'true', '1', True, 1 as True.
+
+    ``default`` is returned when ``value`` is missing or empty (the field wasn't
+    submitted in the form). For checkbox-style fields where you want the value
+    to default to ``True`` when unchecked, pass ``default=True``.
+    """
     if isinstance(value, bool):
         return value
-    if value is None:
-        return False
+    if value is None or value == '':
+        return default
     return str(value).lower() in ('1', 'true', 'on', 'yes', 'si')
 
 

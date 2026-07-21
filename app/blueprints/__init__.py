@@ -1,4 +1,5 @@
 """Blueprints package."""
+
 from app.blueprints.clientes_alerta import bp as clientes_alerta_bp
 from app.blueprints.dashboard import bp as dashboard_bp
 from app.blueprints.obras_sociales import bp as obras_sociales_bp

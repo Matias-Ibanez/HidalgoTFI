@@ -24,13 +24,12 @@
 {% set rows = [] %}
 {% for o in items %}
     {% set cls = {'enviada':'bg-info text-dark','recibida':'bg-success','cancelada':'bg-secondary'}.get(o.estado, 'bg-secondary') %}
-    {% set estimado = '$' ~ '{:,.2f}'.format(o.monto_estimado or 0).replace(',', 'X').replace('.', ',').replace('X', '.') %}
     {% set _ = rows.append([
         '#' ~ o.id,
         o.proveedor_nombre or '—',
         (o.fecha_orden|string)[:10],
         '<span class="badge ' ~ cls ~ '">' ~ (o.estado or '') ~ '</span>',
-        estimado,
+        (o.monto_estimado or 0)|ars,
         o.numero_remito or '—',
         '<div class="btn-group btn-group-sm">'
           ~ '<a href="' ~ url_for('ordenes_compra.detail', orden_id=o.id) ~ '" class="btn btn-outline-secondary">Ver</a>'

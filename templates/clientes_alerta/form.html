@@ -1,14 +1,21 @@
 {% extends 'base.html' %}
 {% from '_components/form_field.html' import text_field, select_field, textarea_field %}
+{% set errors = errors or {} %}
 
 {% block title %}{% if mode == 'create' %}Nuevo{% else %}Editar{% endif %} cliente en alerta{% endblock %}
+{% block page_title %}{% if mode == 'create' %}Nuevo{% else %}Editar{% endif %} cliente en alerta{% endblock %}
 
 {% block content %}
 <div class="mb-3">
     <a href="{{ url_for('clientes_alerta.list_view') }}" class="btn btn-link p-0">&larr; Volver al listado</a>
 </div>
 
-<h1 class="h3 mb-4">{% if mode == 'create' %}Nuevo{% else %}Editar{% endif %} cliente en alerta</h1>
+<div class="page-header">
+    <div>
+        <h1>{% if mode == 'create' %}Nuevo cliente en alerta{% else %}Editar cliente en alerta{% endif %}</h1>
+        <p class="page-subtitle">{% if mode == 'create' %}Registrá un cliente que está esperando un medicamento sin stock.{% endif %}</p>
+    </div>
+</div>
 
 <form method="POST" novalidate class="card shadow-sm">
     <div class="card-body">
@@ -19,20 +26,20 @@
         {% endfor %}
 
         <div class="row">
-            <div class="col-md-6">{{ text_field('nombre_paciente', 'Nombre del paciente', v.get('nombre_paciente',''), required=True) }}</div>
-            <div class="col-md-6">{{ text_field('telefono', 'Teléfono', v.get('telefono',''), required=True, placeholder='+54 11 …') }}</div>
+            <div class="col-md-6">{{ text_field('nombre_paciente', 'Nombre del paciente', v.get('nombre_paciente',''), required=True, errors=errors) }}</div>
+            <div class="col-md-6">{{ text_field('telefono', 'Teléfono', v.get('telefono',''), required=True, placeholder='+54 11 …', errors=errors) }}</div>
         </div>
 
         <div class="row">
-            <div class="col-md-6">{{ text_field('medicamento_nombre', 'Medicamento', v.get('medicamento_nombre',''), required=True) }}</div>
-            <div class="col-md-6">{{ select_field('producto_id', 'Producto (opcional)', producto_opts, v.get('producto_id','')) }}</div>
+            <div class="col-md-6">{{ text_field('medicamento_nombre', 'Medicamento', v.get('medicamento_nombre',''), required=True, errors=errors) }}</div>
+            <div class="col-md-6">{{ select_field('producto_id', 'Producto (opcional)', producto_opts, v.get('producto_id',''), errors=errors) }}</div>
         </div>
 
         <div class="row">
-            <div class="col-md-6">{{ select_field('estado', 'Estado', estados, v.get('estado','pendiente'), required=True) }}</div>
+            <div class="col-md-6">{{ select_field('estado', 'Estado', estados, v.get('estado','pendiente'), required=True, errors=errors) }}</div>
         </div>
 
-        {{ textarea_field('notas', 'Notas', v.get('notas',''), rows=3) }}
+        {{ textarea_field('notas', 'Notas', v.get('notas',''), rows=3, errors=errors) }}
     </div>
     <div class="card-footer d-flex justify-content-end gap-2 bg-white">
         <a href="{{ url_for('clientes_alerta.list_view') }}" class="btn btn-secondary">Cancelar</a>

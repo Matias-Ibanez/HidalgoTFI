@@ -1,12 +1,16 @@
 """Flask application factory."""
+
 from __future__ import annotations
 
 import logging
-from typing import Optional
 
 from flask import Flask
 
+from app.errors import register_error_handlers
+from app.utils import format_currency
 from config import Config
+
+logger = logging.getLogger(__name__)
 
 
 def create_app(config_class: type = Config) -> Flask:
@@ -20,6 +24,17 @@ def create_app(config_class: type = Config) -> Flask:
         format='%(asctime)s [%(levelname)s] %(name)s: %(message)s',
     )
 
+    # Fail-fast on missing critical config — but only outside DEBUG so devs can
+    # still load the page and read the helpful error in the rendered flash.
+    if not app.config['DEBUG']:
+        try:
+            Config.validate()
+        except RuntimeError as exc:
+            logger.error('Configuration invalid: %s', exc)
+
+    app.jinja_env.filters['ars'] = format_currency
+
+    register_error_handlers(app)
     _register_blueprints(app)
 
     @app.route('/healthz')

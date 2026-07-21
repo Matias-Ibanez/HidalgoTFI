@@ -29,13 +29,12 @@
 
 {% set rows = [] %}
 {% for v in items %}
-    {% set total_str = '$' ~ '{:,.2f}'.format(v.total or 0).replace(',', 'X').replace('.', ',').replace('X', '.') %}
     {% set _ = rows.append([
         (v.fecha|string)[:16].replace('T', ' '),
         v.producto_nombre or '—',
         v.cantidad or 0,
-        '$' ~ '{:,.2f}'.format(v.precio_unitario or 0).replace(',', 'X').replace('.', ',').replace('X', '.'),
-        '<strong>' ~ total_str ~ '</strong>',
+        (v.precio_unitario or 0)|ars,
+        '<strong>' ~ ((v.total or 0)|ars) ~ '</strong>',
         v.obra_social or 'Particular',
         v.metodo_pago or '—',
         v.farmaceutico or '—',

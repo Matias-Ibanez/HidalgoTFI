@@ -39,14 +39,13 @@
 {% set rows = [] %}
 {% for p in items %}
     {% set badge_html = stock_badge(p.status)|safe %}
-    {% set precio = '$' ~ '{:,.2f}'.format(p.precio_venta or 0).replace(',', 'X').replace('.', ',').replace('X', '.') %}
     {% set _ = rows.append([
         '<strong>' ~ (p.nombre or '') ~ '</strong><br><small class="text-muted">' ~ (p.laboratorio or '') ~ '</small>',
         p.codigo_barras or '—',
         p.categoria or '—',
         badge_html,
         '<span class="text-muted">' ~ (p.stock_actual or 0) ~ '</span> / min ' ~ (p.stock_minimo or 0),
-        precio,
+        (p.precio_venta or 0)|ars,
         '<div class="btn-group btn-group-sm" role="group">'
           ~ '<a href="' ~ url_for('productos.detail', producto_id=p.id) ~ '" class="btn btn-outline-secondary">Ver</a>'
           ~ '<a href="' ~ url_for('productos.update', producto_id=p.id) ~ '" class="btn btn-outline-primary">Editar</a>'

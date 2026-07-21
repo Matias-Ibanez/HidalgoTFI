@@ -1,16 +1,23 @@
 {% extends 'base.html' %}
 {% from '_components/form_field.html' import text_field, number_field, select_field, checkbox_field, textarea_field %}
+{% set errors = errors or {} %}
 
 {% block title %}{% if mode == 'create' %}Nuevo{% else %}Editar{% endif %} producto{% endblock %}
+{% block page_title %}{% if mode == 'create' %}Nuevo{% else %}Editar{% endif %} producto{% endblock %}
 
 {% block content %}
 <div class="mb-3">
     <a href="{{ url_for('productos.list_view') }}" class="btn btn-link p-0">&larr; Volver al listado</a>
 </div>
 
-<h1 class="h3 mb-4">{% if mode == 'create' %}Nuevo{% else %}Editar{% endif %} producto</h1>
+<div class="page-header">
+    <div>
+        <h1>{% if mode == 'create' %}Nuevo producto{% else %}Editar producto{% endif %}</h1>
+        <p class="page-subtitle">{% if mode == 'create' %}Sumá un medicamento o insumo al catálogo.{% else %}Modificá los datos del producto. Los cambios de stock pueden disparar alertas.{% endif %}</p>
+    </div>
+</div>
 
-<form method="POST" novalidate class="card shadow-sm">
+<form method="POST" novalidate class="card shadow-sm" id="producto-form">
     <div class="card-body">
         {% set v = item or {} %}
         {% set proveedor_opts = [{'value': '', 'label': '— Sin proveedor —'}] %}
@@ -18,55 +25,86 @@
             {% set _ = proveedor_opts.append({'value': p.id, 'label': p.nombre}) %}
         {% endfor %}
 
+        <h2 class="h6 text-uppercase text-muted mb-3">Datos básicos</h2>
+
         <div class="row">
             <div class="col-md-8">
-                {{ text_field('nombre', 'Nombre', v.get('nombre',''), required=True) }}
+                {{ text_field('nombre', 'Nombre', v.get('nombre',''), required=True, errors=errors, help_text='Nombre comercial o genérico del producto.') }}
             </div>
             <div class="col-md-4">
-                {{ text_field('codigo_barras', 'Código de barras', v.get('codigo_barras','')) }}
+                {{ text_field('codigo_barras', 'Código de barras', v.get('codigo_barras',''), errors=errors, help_text='Opcional. Útil para búsquedas rápidas en ventas.') }}
             </div>
         </div>
 
-        {{ textarea_field('descripcion', 'Descripción', v.get('descripcion',''), rows=2) }}
+        {{ textarea_field('descripcion', 'Descripción', v.get('descripcion',''), rows=2, errors=errors) }}
 
         <div class="row">
             <div class="col-md-6">
-                {{ text_field('principio_activo', 'Principio activo', v.get('principio_activo','')) }}
+                {{ text_field('principio_activo', 'Principio activo', v.get('principio_activo',''), errors=errors) }}
             </div>
             <div class="col-md-6">
-                {{ text_field('laboratorio', 'Laboratorio', v.get('laboratorio','')) }}
-            </div>
-        </div>
-
-        <div class="row">
-            <div class="col-md-6">
-                {{ text_field('presentacion', 'Presentación', v.get('presentacion',''), placeholder='Ej: caja x 30 comprimidos') }}
-            </div>
-            <div class="col-md-6">
-                {{ text_field('categoria', 'Categoría', v.get('categoria',''), placeholder='Ej: Analgésicos, Antibióticos…') }}
+                {{ text_field('laboratorio', 'Laboratorio', v.get('laboratorio',''), errors=errors) }}
             </div>
         </div>
 
         <div class="row">
-            <div class="col-md-3">{{ number_field('stock_actual', 'Stock actual', v.get('stock_actual',0), step='1') }}</div>
-            <div class="col-md-3">{{ number_field('stock_minimo', 'Stock mínimo', v.get('stock_minimo',0), step='1') }}</div>
-            <div class="col-md-3">{{ number_field('punto_reorden', 'Punto de reorden', v.get('punto_reorden',0), step='1') }}</div>
-            <div class="col-md-3">{{ select_field('proveedor_id', 'Proveedor', proveedor_opts, v.get('proveedor_id','')) }}</div>
+            <div class="col-md-6">
+                {{ text_field('presentacion', 'Presentación', v.get('presentacion',''), placeholder='Ej: caja x 30 comprimidos', errors=errors) }}
+            </div>
+            <div class="col-md-6">
+                {{ text_field('categoria', 'Categoría', v.get('categoria',''), placeholder='Ej: Analgésicos, Antibióticos…', errors=errors) }}
+            </div>
+        </div>
+
+        <h2 class="h6 text-uppercase text-muted mb-3 mt-2">Stock y precios</h2>
+
+        <div class="row">
+            <div class="col-md-3">{{ number_field('stock_actual', 'Stock actual', v.get('stock_actual',0), step='1', errors=errors, help_text='Unidades disponibles ahora.') }}</div>
+            <div class="col-md-3">{{ number_field('stock_minimo', 'Stock mínimo', v.get('stock_minimo',0), step='1', errors=errors, help_text='Cuando el stock baje a este nivel, el producto pasa a BAJO.') }}</div>
+            <div class="col-md-3">{{ number_field('punto_reorden', 'Punto de reorden', v.get('punto_reorden',0), step='1', errors=errors, help_text='Si cae por debajo de este valor, el estado pasa a CRÍTICO.') }}</div>
+            <div class="col-md-3">{{ select_field('proveedor_id', 'Proveedor', proveedor_opts, v.get('proveedor_id',''), errors=errors) }}</div>
         </div>
 
         <div class="row">
-            <div class="col-md-6">{{ number_field('precio_compra', 'Precio de compra', v.get('precio_compra',0)) }}</div>
-            <div class="col-md-6">{{ number_field('precio_venta', 'Precio de venta', v.get('precio_venta',0)) }}</div>
+            <div class="col-md-6">{{ number_field('precio_compra', 'Precio de compra', v.get('precio_compra',0), errors=errors) }}</div>
+            <div class="col-md-6">{{ number_field('precio_venta', 'Precio de venta', v.get('precio_venta',0), errors=errors) }}</div>
         </div>
 
         <div class="d-flex gap-4">
-            {{ checkbox_field('requiere_receta', 'Requiere receta', v.get('requiere_receta', False)) }}
+            {{ checkbox_field('requiere_receta', 'Requiere receta') }}
             {{ checkbox_field('activo', 'Activo', v.get('activo', True)) }}
         </div>
     </div>
-    <div class="card-footer d-flex justify-content-end gap-2 bg-white">
-        <a href="{{ url_for('productos.list_view') }}" class="btn btn-secondary">Cancelar</a>
-        <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Guardar</button>
+    <div class="card-footer d-flex justify-content-between align-items-center bg-white">
+        <small class="text-muted"><i class="bi bi-info-circle me-1"></i>Los cambios de stock pueden disparar alertas a n8n.</small>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('productos.list_view') }}" class="btn btn-secondary">Cancelar</a>
+            <button type="submit" class="btn btn-primary" id="submit-btn">
+                <i class="bi bi-check-lg me-1"></i>
+                <span class="btn-label">Guardar</span>
+            </button>
+        </div>
     </div>
 </form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    const form = document.getElementById('producto-form');
+    const submitBtn = document.getElementById('submit-btn');
+    if (!form || !submitBtn) return;
+    form.addEventListener('submit', function () {
+        submitBtn.disabled = true;
+        const label = submitBtn.querySelector('.btn-label');
+        if (label) label.textContent = 'Guardando...';
+        if (!submitBtn.querySelector('.spinner-border')) {
+            const sp = document.createElement('span');
+            sp.className = 'spinner-border spinner-border-sm ms-2';
+            sp.setAttribute('role', 'status');
+            submitBtn.appendChild(sp);
+        }
+    });
+})();
+</script>
 {% endblock %}

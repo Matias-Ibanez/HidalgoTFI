@@ -1,5 +1,6 @@
 {% extends 'base.html' %}
 {% from '_components/form_field.html' import number_field, text_field, select_field %}
+{% set errors = errors or {} %}
 
 {% block title %}{% if mode == 'create' %}Nueva{% else %}Editar{% endif %} venta{% endblock %}
 {% block page_title %}{% if mode == 'create' %}Nueva{% else %}Editar{% endif %} venta{% endblock %}
@@ -13,6 +14,13 @@
 {% block content %}
 <div class="mb-3">
     <a href="{{ url_for('ventas.list_view') }}" class="btn btn-link p-0">&larr; Volver al listado</a>
+</div>
+
+<div class="page-header">
+    <div>
+        <h1>{% if mode == 'create' %}Nueva venta{% else %}Editar venta{% endif %}</h1>
+        <p class="page-subtitle">{% if mode == 'create' %}Elegí un producto, indicá la cantidad y registrá el pago.{% endif %}</p>
+    </div>
 </div>
 
 {% if mode == 'create' and recientes %}
@@ -64,6 +72,7 @@
                 {% endfor %}
             </select>
             <div class="form-text">Escribí el nombre o pegá el código de barras.</div>
+            {% if errors.producto_id %}<div class="text-danger small mt-1">{{ errors.producto_id }}</div>{% endif %}
             {% else %}
             <input type="text" class="form-control" value="{{ v.producto_nombre or '' }}" disabled>
             <input type="hidden" name="producto_id" value="{{ v.producto_id or '' }}">
@@ -108,12 +117,14 @@
                         <i class="bi bi-dash-lg"></i>
                     </button>
                     <input type="number" id="field-cantidad" name="cantidad"
-                           class="form-control text-center" min="1" step="1"
+                           class="form-control text-center {% if errors.cantidad %}is-invalid{% endif %}"
+                           min="1" step="1"
                            value="{{ v.cantidad if v.cantidad else 1 }}" required>
                     <button type="button" class="btn btn-outline-secondary" data-step="1" aria-label="Aumentar">
                         <i class="bi bi-plus-lg"></i>
                     </button>
                 </div>
+                {% if errors.cantidad %}<div class="text-danger small mt-1">{{ errors.cantidad }}</div>{% endif %}
                 <div class="btn-group btn-group-sm mt-2" role="group" aria-label="Atajos de cantidad">
                     <button type="button" class="btn btn-outline-secondary" data-set-qty="1">1</button>
                     <button type="button" class="btn btn-outline-secondary" data-set-qty="5">5</button>
@@ -121,10 +132,10 @@
                 </div>
             </div>
             <div class="col-md-4">
-                {{ number_field('precio_unitario', 'Precio unitario', v.get('precio_unitario',0), required=True) }}
+                {{ number_field('precio_unitario', 'Precio unitario', v.get('precio_unitario',0), required=True, errors=errors) }}
             </div>
             <div class="col-md-4">
-                {{ select_field('metodo_pago', 'Método de pago', metodos, v.get('metodo_pago','Efectivo'), required=True) }}
+                {{ select_field('metodo_pago', 'Método de pago', metodos, v.get('metodo_pago','Efectivo'), required=True, errors=errors) }}
             </div>
         </div>
 
@@ -181,7 +192,6 @@
     const submitBtn = document.getElementById('submit-btn');
     const form = document.getElementById('venta-form');
 
-    // Tom Select initialization
     const ts = new TomSelect(selectEl, {
         valueField: 'value',
         labelField: 'text',
@@ -258,7 +268,6 @@
         catEl.textContent = p.categoria || '—';
         recetaWarn.classList.toggle('d-none', !p.requiere_receta);
 
-        // Auto-fill price on first selection (only if currently 0)
         if ((!precioEl.value || parseFloat(precioEl.value) === 0) && p.precio_venta) {
             precioEl.value = p.precio_venta;
         }
@@ -282,10 +291,8 @@
         }
     }
 
-    // Tom Select change handler
     selectEl.addEventListener('change', updateInfoPanel);
 
-    // Quantity stepper buttons
     document.querySelectorAll('.quantity-stepper [data-step]').forEach(function(btn) {
         btn.addEventListener('click', function() {
             const delta = parseInt(btn.dataset.step, 10);
@@ -296,7 +303,6 @@
         });
     });
 
-    // Quick qty buttons [1] [5] [10]
     document.querySelectorAll('[data-set-qty]').forEach(function(btn) {
         btn.addEventListener('click', function() {
             cantidadEl.value = btn.dataset.setQty;
@@ -304,10 +310,8 @@
         });
     });
 
-    // Validate on manual quantity edit
     cantidadEl.addEventListener('input', validateStock);
 
-    // "Vendidos recientemente" chips
     document.querySelectorAll('.reciente-chip').forEach(function(chip) {
         chip.addEventListener('click', function() {
             const id = chip.dataset.id;
@@ -317,7 +321,6 @@
         });
     });
 
-    // Submit loading state
     form.addEventListener('submit', function() {
         submitBtn.disabled = true;
         submitBtn.querySelector('.btn-label').textContent = 'Procesando...';

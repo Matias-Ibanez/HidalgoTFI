@@ -47,8 +47,8 @@
         <div class="card shadow-sm">
             <div class="card-header bg-white"><strong>Montos</strong></div>
             <ul class="list-group list-group-flush">
-                <li class="list-group-item"><span class="text-muted">Monto estimado:</span> ${{ '{:,.2f}'.format(item.monto_estimado or 0).replace(',', 'X').replace('.', ',').replace('X', '.') }}</li>
-                <li class="list-group-item"><span class="text-muted">Monto real:</span> ${{ '{:,.2f}'.format(item.monto_real or 0).replace(',', 'X').replace('.', ',').replace('X', '.') }}</li>
+                <li class="list-group-item"><span class="text-muted">Monto estimado:</span> {{ (item.monto_estimado or 0)|ars }}</li>
+                <li class="list-group-item"><span class="text-muted">Monto real:</span> {{ (item.monto_real or 0)|ars }}</li>
             </ul>
         </div>
     </div>

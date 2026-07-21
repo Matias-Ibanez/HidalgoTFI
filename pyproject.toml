@@ -1,0 +1,26 @@
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+extend-exclude = [".venv", "build", "dist"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+ignore = [
+    "E501",  # line length is enforced by the formatter; ruff is fine with long lines
+    "B008",  # function calls in defaults (Flask pattern: request, jsonify)
+    "B904",  # raise-from inside except is OK for MVP
+    "RUF012", # mutable class attributes are intentional for Flask class-based config
+    "UP017", # keep `timezone.utc` instead of `datetime.UTC` for clarity across versions
+]
+
+[tool.ruff.format]
+quote-style = "single"
+indent-style = "space"
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+filterwarnings = [
+    "ignore::DeprecationWarning",
+]

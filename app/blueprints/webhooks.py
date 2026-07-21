@@ -1,4 +1,5 @@
 """Inbound webhooks — endpoints n8n (or any other caller) can POST to."""
+
 from __future__ import annotations
 
 import logging

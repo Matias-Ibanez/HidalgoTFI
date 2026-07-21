@@ -31,8 +31,8 @@
                     {% if producto %}<a href="{{ url_for('productos.detail', producto_id=producto.id) }}">{{ producto.nombre }}</a>{% else %}—{% endif %}
                 </li>
                 <li class="list-group-item"><span class="text-muted">Cantidad:</span> {{ item.cantidad or 0 }}</li>
-                <li class="list-group-item"><span class="text-muted">Precio unitario:</span> ${{ '{:,.2f}'.format(item.precio_unitario or 0).replace(',', 'X').replace('.', ',').replace('X', '.') }}</li>
-                <li class="list-group-item"><span class="text-muted">Total:</span> <strong>${{ '{:,.2f}'.format(item.total or 0).replace(',', 'X').replace('.', ',').replace('X', '.') }}</strong></li>
+                <li class="list-group-item"><span class="text-muted">Precio unitario:</span> {{ (item.precio_unitario or 0)|ars }}</li>
+                <li class="list-group-item"><span class="text-muted">Total:</span> <strong>{{ (item.total or 0)|ars }}</strong></li>
                 <li class="list-group-item"><span class="text-muted">Estado:</span> {{ item.estado or '—' }}</li>
             </ul>
         </div>
