@@ -1,0 +1,335 @@
+{% extends 'base.html' %}
+{% from '_components/form_field.html' import number_field, text_field, select_field %}
+
+{% block title %}{% if mode == 'create' %}Nueva{% else %}Editar{% endif %} venta{% endblock %}
+{% block page_title %}{% if mode == 'create' %}Nueva{% else %}Editar{% endif %} venta{% endblock %}
+
+{% block head_extra %}
+{% if mode == 'create' %}
+<link href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.bootstrap5.min.css" rel="stylesheet">
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+    <a href="{{ url_for('ventas.list_view') }}" class="btn btn-link p-0">&larr; Volver al listado</a>
+</div>
+
+{% if mode == 'create' and recientes %}
+<section class="card card-elevated mb-3">
+    <div class="card-body py-3">
+        <div class="d-flex align-items-center gap-2 mb-2">
+            <i class="bi bi-clock-history text-muted"></i>
+            <span class="text-uppercase small fw-semibold text-muted">Vendidos recientemente</span>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            {% for r in recientes %}
+            <button type="button" class="btn btn-sm btn-outline-secondary reciente-chip"
+                    data-id="{{ r.id }}"
+                    data-nombre="{{ r.nombre }}"
+                    data-stock="{{ r.stock_actual or 0 }}"
+                    data-precio="{{ r.precio_venta or 0 }}">
+                {{ r.nombre }}
+                <span class="badge bg-secondary ms-1">stock {{ r.stock_actual or 0 }}</span>
+            </button>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+
+<form method="POST" novalidate class="card shadow-sm" id="venta-form">
+    <div class="card-body">
+        {% set v = item or {} %}
+
+        <div class="mb-3">
+            <label class="form-label" for="field-producto_id">Producto <span class="text-danger">*</span></label>
+            {% if mode == 'create' %}
+            <select id="field-producto_id" name="producto_id" required
+                    placeholder="Buscar por nombre o código de barras..."
+                    autocomplete="off">
+                <option value="">— Seleccionar producto —</option>
+                {% for p in productos %}
+                <option value="{{ p.id }}"
+                        data-stock="{{ p.stock_actual or 0 }}"
+                        data-minimo="{{ p.stock_minimo or 0 }}"
+                        data-reorden="{{ p.punto_reorden or 0 }}"
+                        data-precio="{{ p.precio_venta or 0 }}"
+                        data-codigo="{{ p.codigo_barras or '' }}"
+                        data-receta="{{ '1' if p.requiere_receta else '0' }}"
+                        data-laboratorio="{{ p.laboratorio or '' }}"
+                        data-categoria="{{ p.categoria or '' }}">
+                    {{ p.nombre }}{% if p.codigo_barras %} · {{ p.codigo_barras }}{% endif %}
+                </option>
+                {% endfor %}
+            </select>
+            <div class="form-text">Escribí el nombre o pegá el código de barras.</div>
+            {% else %}
+            <input type="text" class="form-control" value="{{ v.producto_nombre or '' }}" disabled>
+            <input type="hidden" name="producto_id" value="{{ v.producto_id or '' }}">
+            {% endif %}
+        </div>
+
+        <div id="producto-info" class="card bg-light border-0 mb-3 d-none">
+            <div class="card-body py-3">
+                <div class="row g-2 align-items-center">
+                    <div class="col-md-6">
+                        <div class="small text-muted">Stock disponible</div>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="fs-4 fw-semibold" id="info-stock">—</span>
+                            <span class="badge" id="info-stock-badge"></span>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="small text-muted">Precio sugerido</div>
+                        <div class="fs-5" id="info-precio">—</div>
+                    </div>
+                </div>
+                <div class="row g-2 mt-1">
+                    <div class="col-md-6 small"><span class="text-muted">Laboratorio:</span> <span id="info-lab">—</span></div>
+                    <div class="col-md-6 small"><span class="text-muted">Categoría:</span> <span id="info-cat">—</span></div>
+                </div>
+                <div id="info-receta" class="alert alert-warning py-2 px-3 mt-2 mb-0 d-none">
+                    <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                    Este producto requiere receta.
+                </div>
+                <div id="info-stock-warn" class="alert alert-danger py-2 px-3 mt-2 mb-0 d-none">
+                    <i class="bi bi-x-octagon-fill me-1"></i>
+                    <span id="info-stock-warn-msg">Stock insuficiente.</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-4">
+                <label class="form-label" for="field-cantidad">Cantidad <span class="text-danger">*</span></label>
+                <div class="quantity-stepper input-group">
+                    <button type="button" class="btn btn-outline-secondary" data-step="-1" aria-label="Disminuir">
+                        <i class="bi bi-dash-lg"></i>
+                    </button>
+                    <input type="number" id="field-cantidad" name="cantidad"
+                           class="form-control text-center" min="1" step="1"
+                           value="{{ v.cantidad if v.cantidad else 1 }}" required>
+                    <button type="button" class="btn btn-outline-secondary" data-step="1" aria-label="Aumentar">
+                        <i class="bi bi-plus-lg"></i>
+                    </button>
+                </div>
+                <div class="btn-group btn-group-sm mt-2" role="group" aria-label="Atajos de cantidad">
+                    <button type="button" class="btn btn-outline-secondary" data-set-qty="1">1</button>
+                    <button type="button" class="btn btn-outline-secondary" data-set-qty="5">5</button>
+                    <button type="button" class="btn btn-outline-secondary" data-set-qty="10">10</button>
+                </div>
+            </div>
+            <div class="col-md-4">
+                {{ number_field('precio_unitario', 'Precio unitario', v.get('precio_unitario',0), required=True) }}
+            </div>
+            <div class="col-md-4">
+                {{ select_field('metodo_pago', 'Método de pago', metodos, v.get('metodo_pago','Efectivo'), required=True) }}
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6">
+                <label class="form-label" for="field-obra_social_id">Obra social</label>
+                <select id="field-obra_social_id" name="obra_social_id" class="form-select">
+                    {% set obra_opts = [{'value': '', 'label': 'Particular'}] %}
+                    {% for o in obras %}
+                        {% set _ = obra_opts.append({'value': o.id, 'label': o.nombre ~ ' (' ~ (o.codigo or '') ~ ')'}) %}
+                    {% endfor %}
+                    {% for opt in obra_opts %}
+                        <option value="{{ opt.value }}" {% if (v.get('obra_social_id','') | string) == (opt.value | string) %}selected{% endif %}>{{ opt.label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-6">
+                {{ text_field('farmaceutico', 'Farmacéutico', v.get('farmaceutico','')) }}
+            </div>
+        </div>
+
+        {% if mode == 'edit' %}
+        <div class="row">
+            <div class="col-md-4">
+                <label class="form-label">Estado</label>
+                <select class="form-select" name="estado">
+                    {% for s in ['completada','pendiente','anulada'] %}
+                    <option value="{{ s }}" {% if v.get('estado','completada') == s %}selected{% endif %}>{{ s|capitalize }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    <div class="card-footer d-flex justify-content-end gap-2 bg-white">
+        <a href="{{ url_for('ventas.list_view') }}" class="btn btn-secondary">Cancelar</a>
+        <button type="submit" class="btn btn-primary" id="submit-btn">
+            <i class="bi bi-check-lg me-1"></i>
+            <span class="btn-label">Guardar</span>
+        </button>
+    </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+{% if mode == 'create' %}
+<script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
+<script>
+(function() {
+    const productos = {{ productos|tojson }};
+    const selectEl = document.getElementById('field-producto_id');
+    const cantidadEl = document.getElementById('field-cantidad');
+    const precioEl = document.getElementById('field-precio_unitario');
+    const submitBtn = document.getElementById('submit-btn');
+    const form = document.getElementById('venta-form');
+
+    // Tom Select initialization
+    const ts = new TomSelect(selectEl, {
+        valueField: 'value',
+        labelField: 'text',
+        searchField: ['text', 'codigo'],
+        maxItems: 1,
+        placeholder: 'Buscar por nombre o código de barras...',
+        render: {
+            option: function(data, escape) {
+                const stock = parseInt(data.stock || 0, 10);
+                const minimo = parseInt(data.minimo || 0, 10);
+                const reorden = parseInt(data.reorden || 0, 10);
+                let badgeClass = 'bg-success';
+                let badgeText = 'OK';
+                if (stock <= 0) { badgeClass = 'bg-danger'; badgeText = 'SIN STOCK'; }
+                else if (stock <= reorden) { badgeClass = 'bg-warning-strong'; badgeText = 'CRÍTICO'; }
+                else if (stock <= minimo) { badgeClass = 'bg-warning text-dark'; badgeText = 'BAJO'; }
+                const codigo = data.codigo ? `<span class="text-muted ms-1">${escape(data.codigo)}</span>` : '';
+                const receta = data.receta === '1' ? '<i class="bi bi-prescription2 text-warning ms-1" title="Requiere receta"></i>' : '';
+                return `<div>
+                    <strong>${escape(data.text.split(' · ')[0])}</strong>${receta}${codigo}
+                    <div class="small text-muted mt-1">
+                        Stock: ${stock} · $${parseFloat(data.precio || 0).toLocaleString('es-AR', {minimumFractionDigits: 2})}
+                        <span class="badge ${badgeClass} ms-2">${badgeText}</span>
+                    </div>
+                </div>`;
+            },
+            item: function(data, escape) {
+                return `<div>${escape(data.text.split(' · ')[0])}</div>`;
+            }
+        }
+    });
+
+    function findProduct(id) {
+        return productos.find(p => String(p.id) === String(id));
+    }
+
+    function classifyStock(stock, minimo, reorden) {
+        if (stock <= 0) return { label: 'SIN STOCK', cls: 'bg-danger text-white' };
+        if (stock <= reorden) return { label: 'CRÍTICO', cls: 'bg-warning-strong text-white' };
+        if (stock <= minimo) return { label: 'BAJO', cls: 'bg-warning text-dark' };
+        return { label: 'OK', cls: 'bg-success text-white' };
+    }
+
+    function updateInfoPanel() {
+        const id = selectEl.value;
+        const infoCard = document.getElementById('producto-info');
+        const stockEl = document.getElementById('info-stock');
+        const badgeEl = document.getElementById('info-stock-badge');
+        const precioElInfo = document.getElementById('info-precio');
+        const labEl = document.getElementById('info-lab');
+        const catEl = document.getElementById('info-cat');
+        const recetaWarn = document.getElementById('info-receta');
+        const stockWarn = document.getElementById('info-stock-warn');
+        const stockWarnMsg = document.getElementById('info-stock-warn-msg');
+
+        if (!id) {
+            infoCard.classList.add('d-none');
+            return;
+        }
+        const p = findProduct(id);
+        if (!p) return;
+        infoCard.classList.remove('d-none');
+
+        const stock = p.stock_actual || 0;
+        const minimo = p.stock_minimo || 0;
+        const reorden = p.punto_reorden || 0;
+        const cls = classifyStock(stock, minimo, reorden);
+
+        stockEl.textContent = stock;
+        badgeEl.textContent = cls.label;
+        badgeEl.className = 'badge ' + cls.cls;
+        precioElInfo.textContent = '$' + (p.precio_venta || 0).toLocaleString('es-AR', {minimumFractionDigits: 2});
+        labEl.textContent = p.laboratorio || '—';
+        catEl.textContent = p.categoria || '—';
+        recetaWarn.classList.toggle('d-none', !p.requiere_receta);
+
+        // Auto-fill price on first selection (only if currently 0)
+        if ((!precioEl.value || parseFloat(precioEl.value) === 0) && p.precio_venta) {
+            precioEl.value = p.precio_venta;
+        }
+
+        validateStock();
+    }
+
+    function validateStock() {
+        const id = selectEl.value;
+        const stockWarn = document.getElementById('info-stock-warn');
+        const stockWarnMsg = document.getElementById('info-stock-warn-msg');
+        if (!id) { stockWarn.classList.add('d-none'); return; }
+        const p = findProduct(id);
+        if (!p) return;
+        const cant = parseInt(cantidadEl.value, 10) || 0;
+        if (cant > (p.stock_actual || 0)) {
+            stockWarn.classList.remove('d-none');
+            stockWarnMsg.textContent = 'Stock insuficiente. Disponible: ' + (p.stock_actual || 0) + '.';
+        } else {
+            stockWarn.classList.add('d-none');
+        }
+    }
+
+    // Tom Select change handler
+    selectEl.addEventListener('change', updateInfoPanel);
+
+    // Quantity stepper buttons
+    document.querySelectorAll('.quantity-stepper [data-step]').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            const delta = parseInt(btn.dataset.step, 10);
+            const cur = parseInt(cantidadEl.value, 10) || 0;
+            const next = Math.max(1, cur + delta);
+            cantidadEl.value = next;
+            validateStock();
+        });
+    });
+
+    // Quick qty buttons [1] [5] [10]
+    document.querySelectorAll('[data-set-qty]').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            cantidadEl.value = btn.dataset.setQty;
+            validateStock();
+        });
+    });
+
+    // Validate on manual quantity edit
+    cantidadEl.addEventListener('input', validateStock);
+
+    // "Vendidos recientemente" chips
+    document.querySelectorAll('.reciente-chip').forEach(function(chip) {
+        chip.addEventListener('click', function() {
+            const id = chip.dataset.id;
+            ts.setValue(id);
+            cantidadEl.value = 1;
+            updateInfoPanel();
+        });
+    });
+
+    // Submit loading state
+    form.addEventListener('submit', function() {
+        submitBtn.disabled = true;
+        submitBtn.querySelector('.btn-label').textContent = 'Procesando...';
+        const existing = submitBtn.querySelector('.spinner-border');
+        if (!existing) {
+            const sp = document.createElement('span');
+            sp.className = 'spinner-border spinner-border-sm ms-2';
+            sp.setAttribute('role', 'status');
+            submitBtn.appendChild(sp);
+        }
+    });
+})();
+</script>
+{% endif %}
+{% endblock %}

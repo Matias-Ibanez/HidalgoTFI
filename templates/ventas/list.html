@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+{% from '_components/table.html' import data_table %}
+
+{% block title %}Ventas{% endblock %}
+{% block page_title %}Ventas{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Ventas</h1>
+        <p class="page-subtitle">{{ total }} venta{{ '' if total == 1 else 's' }} en total</p>
+    </div>
+    <a href="{{ url_for('ventas.create') }}" class="btn btn-primary">
+        <i class="bi bi-plus-lg me-1"></i>Nueva venta
+    </a>
+</div>
+
+<form method="GET" class="row g-2 mb-3">
+    <div class="col-12 col-md-6 col-lg-4">
+        <input type="search" name="q" value="{{ search }}" class="form-control" placeholder="Buscar por farmacéutico, método de pago, obra social">
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-outline-secondary"><i class="bi bi-search"></i> Buscar</button>
+    </div>
+    {% if search %}
+    <div class="col-auto"><a href="{{ url_for('ventas.list_view') }}" class="btn btn-link">Limpiar</a></div>
+    {% endif %}
+</form>
+
+{% set rows = [] %}
+{% for v in items %}
+    {% set total_str = '$' ~ '{:,.2f}'.format(v.total or 0).replace(',', 'X').replace('.', ',').replace('X', '.') %}
+    {% set _ = rows.append([
+        (v.fecha|string)[:16].replace('T', ' '),
+        v.producto_nombre or '—',
+        v.cantidad or 0,
+        '$' ~ '{:,.2f}'.format(v.precio_unitario or 0).replace(',', 'X').replace('.', ',').replace('X', '.'),
+        '<strong>' ~ total_str ~ '</strong>',
+        v.obra_social or 'Particular',
+        v.metodo_pago or '—',
+        v.farmaceutico or '—',
+        '<div class="btn-group btn-group-sm">'
+          ~ '<a href="' ~ url_for('ventas.detail', venta_id=v.id) ~ '" class="btn btn-outline-secondary">Ver</a>'
+          ~ '<a href="' ~ url_for('ventas.update', venta_id=v.id) ~ '" class="btn btn-outline-primary">Editar</a>'
+          ~ '<button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#del-' ~ v.id ~ '">Eliminar</button>'
+        ~ '</div>'
+    ]) %}
+{% endfor %}
+
+{{ data_table(
+    ['Fecha', 'Producto', 'Cant.', 'Precio unit.', 'Total', 'Obra social', 'Método', 'Farmacéutico', 'Acciones'],
+    rows,
+    empty_title='Sin ventas registradas',
+    empty_text='Cuando registres la primera venta, va a aparecer acá.',
+    empty_cta_url=url_for('ventas.create'),
+    empty_cta_label='Nueva venta',
+    empty_icon='bi-cash-coin'
+) }}
+
+{% if total_pages > 1 %}
+<nav class="mt-3">
+    <ul class="pagination">
+        <li class="page-item {{ 'disabled' if page <= 1 else '' }}">
+            <a class="page-link" href="{{ url_for('ventas.list_view', page=page-1, q=search) }}">Anterior</a>
+        </li>
+        <li class="page-item disabled"><span class="page-link">Página {{ page }} de {{ total_pages }}</span></li>
+        <li class="page-item {{ 'disabled' if page >= total_pages else '' }}">
+            <a class="page-link" href="{{ url_for('ventas.list_view', page=page+1, q=search) }}">Siguiente</a>
+        </li>
+    </ul>
+</nav>
+{% endif %}
+
+{% for v in items %}
+<div class="modal fade" id="del-{{ v.id }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Confirmar eliminación</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body"><p>¿Eliminar la venta de <strong>{{ v.producto_nombre }}</strong> del {{ (v.fecha|string)[:10] }}?</p></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <form method="POST" action="{{ url_for('ventas.delete', venta_id=v.id) }}" class="d-inline">
+                    <button type="submit" class="btn btn-danger"><i class="bi bi-trash me-1"></i>Eliminar</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endblock %}

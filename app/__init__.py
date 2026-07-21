@@ -1,0 +1,53 @@
+"""Flask application factory."""
+from __future__ import annotations
+
+import logging
+from typing import Optional
+
+from flask import Flask
+
+from config import Config
+
+
+def create_app(config_class: type = Config) -> Flask:
+    """Create and configure the Flask application."""
+    app = Flask(__name__, template_folder='../templates', static_folder='../static')
+    app.config.from_object(config_class)
+    app.secret_key = app.config['SECRET_KEY']
+
+    logging.basicConfig(
+        level=logging.DEBUG if app.config['DEBUG'] else logging.INFO,
+        format='%(asctime)s [%(levelname)s] %(name)s: %(message)s',
+    )
+
+    _register_blueprints(app)
+
+    @app.route('/healthz')
+    def healthz() -> tuple[str, int]:
+        return 'ok', 200
+
+    return app
+
+
+def _register_blueprints(app: Flask) -> None:
+    from app.blueprints import (
+        clientes_alerta_bp,
+        dashboard_bp,
+        obras_sociales_bp,
+        ordenes_compra_bp,
+        productos_bp,
+        proveedores_bp,
+        recetas_bp,
+        ventas_bp,
+        webhooks_bp,
+    )
+
+    app.register_blueprint(dashboard_bp)
+    app.register_blueprint(proveedores_bp, url_prefix='/proveedores')
+    app.register_blueprint(productos_bp, url_prefix='/productos')
+    app.register_blueprint(ventas_bp, url_prefix='/ventas')
+    app.register_blueprint(recetas_bp, url_prefix='/recetas')
+    app.register_blueprint(obras_sociales_bp, url_prefix='/obras-sociales')
+    app.register_blueprint(clientes_alerta_bp, url_prefix='/clientes-alerta')
+    app.register_blueprint(ordenes_compra_bp, url_prefix='/ordenes-compra')
+    app.register_blueprint(webhooks_bp, url_prefix='/webhook')

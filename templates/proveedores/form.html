@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% from '_components/form_field.html' import text_field, checkbox_field %}
+
+{% block title %}{% if mode == 'create' %}Nuevo{% else %}Editar{% endif %} proveedor{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+    <a href="{{ url_for('proveedores.list_view') }}" class="btn btn-link p-0">&larr; Volver al listado</a>
+</div>
+
+<h1 class="h3 mb-4">{% if mode == 'create' %}Nuevo{% else %}Editar{% endif %} proveedor</h1>
+
+<form method="POST" novalidate class="card shadow-sm">
+    <div class="card-body">
+        {% set nombre_val = item.nombre if item.nombre is defined else (item.get('nombre', '') if item else '') %}
+        {% set email_val = item.email if item.email is defined else (item.get('email', '') if item else '') %}
+        {% set telefono_val = item.telefono if item.telefono is defined else (item.get('telefono', '') if item else '') %}
+        {% set drogueria_val = item.drogueria if item.drogueria is defined else (item.get('drogueria', '') if item else '') %}
+        {% set activo_checked = item.activo if item.activo is defined else (item.get('activo', True) if item else True) %}
+
+        {{ text_field('nombre', 'Nombre', nombre_val, required=True) }}
+        {{ text_field('email', 'Email', email_val, type='email') }}
+        {{ text_field('telefono', 'Teléfono', telefono_val) }}
+        {{ text_field('drogueria', 'Droguería', drogueria_val) }}
+        {{ checkbox_field('activo', 'Activo', activo_checked) }}
+    </div>
+    <div class="card-footer d-flex justify-content-end gap-2 bg-white">
+        <a href="{{ url_for('proveedores.list_view') }}" class="btn btn-secondary">Cancelar</a>
+        <button type="submit" class="btn btn-primary">
+            <i class="bi bi-check-lg me-1"></i>Guardar
+        </button>
+    </div>
+</form>
+{% endblock %}

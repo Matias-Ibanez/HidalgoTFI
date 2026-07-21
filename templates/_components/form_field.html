@@ -1,0 +1,78 @@
+{% macro text_field(name, label, value='', type='text', required=False, placeholder='', help_text='', error=None, autocomplete='off') %}
+<div class="mb-3">
+    <label for="field-{{ name }}" class="form-label">
+        {{ label }}{% if required %} <span class="text-danger">*</span>{% endif %}
+    </label>
+    <input type="{{ type }}"
+           class="form-control {% if error %}is-invalid{% endif %}"
+           id="field-{{ name }}"
+           name="{{ name }}"
+           value="{{ value if value is not none else '' }}"
+           {% if required %}required{% endif %}
+           {% if placeholder %}placeholder="{{ placeholder }}"{% endif %}
+           {% if autocomplete %}autocomplete="{{ autocomplete }}"{% endif %}>
+    {% if help_text %}<div class="form-text">{{ help_text }}</div>{% endif %}
+    {% if error %}<div class="invalid-feedback">{{ error }}</div>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro number_field(name, label, value='', required=False, step='any', placeholder='', help_text='', error=None) %}
+<div class="mb-3">
+    <label for="field-{{ name }}" class="form-label">
+        {{ label }}{% if required %} <span class="text-danger">*</span>{% endif %}
+    </label>
+    <input type="number"
+           class="form-control {% if error %}is-invalid{% endif %}"
+           id="field-{{ name }}"
+           name="{{ name }}"
+           value="{{ value if value is not none else '' }}"
+           step="{{ step }}"
+           {% if required %}required{% endif %}
+           {% if placeholder %}placeholder="{{ placeholder }}"{% endif %}>
+    {% if help_text %}<div class="form-text">{{ help_text }}</div>{% endif %}
+    {% if error %}<div class="invalid-feedback">{{ error }}</div>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro select_field(name, label, options, selected='', required=False, help_text='', error=None) %}
+<div class="mb-3">
+    <label for="field-{{ name }}" class="form-label">
+        {{ label }}{% if required %} <span class="text-danger">*</span>{% endif %}
+    </label>
+    <select class="form-select {% if error %}is-invalid{% endif %}"
+            id="field-{{ name }}"
+            name="{{ name }}"
+            {% if required %}required{% endif %}>
+        {% for opt in options %}
+            {% if opt is mapping %}
+                <option value="{{ opt.value }}" {% if selected|string == opt.value|string %}selected{% endif %}>{{ opt.label }}</option>
+            {% else %}
+                <option value="{{ opt }}" {% if selected|string == opt|string %}selected{% endif %}>{{ opt }}</option>
+            {% endif %}
+        {% endfor %}
+    </select>
+    {% if help_text %}<div class="form-text">{{ help_text }}</div>{% endif %}
+    {% if error %}<div class="invalid-feedback">{{ error }}</div>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro checkbox_field(name, label, checked=False, help_text='') %}
+<div class="form-check mb-3">
+    <input class="form-check-input" type="checkbox" id="field-{{ name }}" name="{{ name }}" {% if checked %}checked{% endif %}>
+    <label class="form-check-label" for="field-{{ name }}">{{ label }}</label>
+    {% if help_text %}<div class="form-text">{{ help_text }}</div>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro textarea_field(name, label, value='', required=False, rows=3, help_text='', error=None) %}
+<div class="mb-3">
+    <label for="field-{{ name }}" class="form-label">
+        {{ label }}{% if required %} <span class="text-danger">*</span>{% endif %}
+    </label>
+    <textarea class="form-control {% if error %}is-invalid{% endif %}"
+              id="field-{{ name }}" name="{{ name }}" rows="{{ rows }}"
+              {% if required %}required{% endif %}>{{ value if value is not none else '' }}</textarea>
+    {% if help_text %}<div class="form-text">{{ help_text }}</div>{% endif %}
+    {% if error %}<div class="invalid-feedback">{{ error }}</div>{% endif %}
+</div>
+{% endmacro %}

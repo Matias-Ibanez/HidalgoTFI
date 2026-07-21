@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+{% from '_components/table.html' import data_table %}
+
+{% block title %}Productos{% endblock %}
+{% block page_title %}Productos{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Productos</h1>
+        <p class="page-subtitle">{{ total }} producto{{ '' if total == 1 else 's' }} en total</p>
+    </div>
+    <a href="{{ url_for('productos.create') }}" class="btn btn-primary">
+        <i class="bi bi-plus-lg me-1"></i>Nuevo producto
+    </a>
+</div>
+
+<form method="GET" class="row g-2 mb-3">
+    <div class="col-12 col-md-5 col-lg-4">
+        <input type="search" name="q" value="{{ search }}" class="form-control" placeholder="Buscar por nombre, código, principio activo, laboratorio">
+    </div>
+    <div class="col-12 col-md-3 col-lg-2">
+        <select name="status" class="form-select">
+            {% for opt, label in [('TODOS','Todos los estados'),('OK','OK'),('BAJO','BAJO'),('CRITICO','CRÍTICO'),('SIN_STOCK','SIN STOCK')] %}
+            <option value="{{ opt }}" {% if status_filter == opt %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-outline-secondary"><i class="bi bi-search"></i> Buscar</button>
+    </div>
+    {% if search or status_filter != 'TODOS' %}
+    <div class="col-auto">
+        <a href="{{ url_for('productos.list_view') }}" class="btn btn-link">Limpiar</a>
+    </div>
+    {% endif %}
+</form>
+
+{% set rows = [] %}
+{% for p in items %}
+    {% set badge_html = stock_badge(p.status)|safe %}
+    {% set precio = '$' ~ '{:,.2f}'.format(p.precio_venta or 0).replace(',', 'X').replace('.', ',').replace('X', '.') %}
+    {% set _ = rows.append([
+        '<strong>' ~ (p.nombre or '') ~ '</strong><br><small class="text-muted">' ~ (p.laboratorio or '') ~ '</small>',
+        p.codigo_barras or '—',
+        p.categoria or '—',
+        badge_html,
+        '<span class="text-muted">' ~ (p.stock_actual or 0) ~ '</span> / min ' ~ (p.stock_minimo or 0),
+        precio,
+        '<div class="btn-group btn-group-sm" role="group">'
+          ~ '<a href="' ~ url_for('productos.detail', producto_id=p.id) ~ '" class="btn btn-outline-secondary">Ver</a>'
+          ~ '<a href="' ~ url_for('productos.update', producto_id=p.id) ~ '" class="btn btn-outline-primary">Editar</a>'
+          ~ '<button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#del-' ~ p.id ~ '">Eliminar</button>'
+        ~ '</div>'
+    ]) %}
+{% endfor %}
+
+{{ data_table(
+    ['Producto', 'Código', 'Categoría', 'Stock', 'Stock actual / mín.', 'Precio', 'Acciones'],
+    rows,
+    empty_title='No hay productos',
+    empty_text='Empezá creando tu primer producto en el catálogo.',
+    empty_cta_url=url_for('productos.create'),
+    empty_cta_label='Nuevo producto',
+    empty_icon='bi-box-seam'
+) }}
+
+{% if total_pages > 1 %}
+<nav class="mt-3">
+    <ul class="pagination">
+        <li class="page-item {{ 'disabled' if page <= 1 else '' }}">
+            <a class="page-link" href="{{ url_for('productos.list_view', page=page-1, q=search, status=status_filter) }}">Anterior</a>
+        </li>
+        <li class="page-item disabled"><span class="page-link">Página {{ page }} de {{ total_pages }}</span></li>
+        <li class="page-item {{ 'disabled' if page >= total_pages else '' }}">
+            <a class="page-link" href="{{ url_for('productos.list_view', page=page+1, q=search, status=status_filter) }}">Siguiente</a>
+        </li>
+    </ul>
+</nav>
+{% endif %}
+
+{% for p in items %}
+<div class="modal fade" id="del-{{ p.id }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Confirmar eliminación</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>¿Eliminar el producto <strong>{{ p.nombre }}</strong>?</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <form method="POST" action="{{ url_for('productos.delete', producto_id=p.id) }}" class="d-inline">
+                    <button type="submit" class="btn btn-danger"><i class="bi bi-trash me-1"></i>Eliminar</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endblock %}

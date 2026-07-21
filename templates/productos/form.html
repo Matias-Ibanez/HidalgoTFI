@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+{% from '_components/form_field.html' import text_field, number_field, select_field, checkbox_field, textarea_field %}
+
+{% block title %}{% if mode == 'create' %}Nuevo{% else %}Editar{% endif %} producto{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+    <a href="{{ url_for('productos.list_view') }}" class="btn btn-link p-0">&larr; Volver al listado</a>
+</div>
+
+<h1 class="h3 mb-4">{% if mode == 'create' %}Nuevo{% else %}Editar{% endif %} producto</h1>
+
+<form method="POST" novalidate class="card shadow-sm">
+    <div class="card-body">
+        {% set v = item or {} %}
+        {% set proveedor_opts = [{'value': '', 'label': '— Sin proveedor —'}] %}
+        {% for p in proveedores %}
+            {% set _ = proveedor_opts.append({'value': p.id, 'label': p.nombre}) %}
+        {% endfor %}
+
+        <div class="row">
+            <div class="col-md-8">
+                {{ text_field('nombre', 'Nombre', v.get('nombre',''), required=True) }}
+            </div>
+            <div class="col-md-4">
+                {{ text_field('codigo_barras', 'Código de barras', v.get('codigo_barras','')) }}
+            </div>
+        </div>
+
+        {{ textarea_field('descripcion', 'Descripción', v.get('descripcion',''), rows=2) }}
+
+        <div class="row">
+            <div class="col-md-6">
+                {{ text_field('principio_activo', 'Principio activo', v.get('principio_activo','')) }}
+            </div>
+            <div class="col-md-6">
+                {{ text_field('laboratorio', 'Laboratorio', v.get('laboratorio','')) }}
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6">
+                {{ text_field('presentacion', 'Presentación', v.get('presentacion',''), placeholder='Ej: caja x 30 comprimidos') }}
+            </div>
+            <div class="col-md-6">
+                {{ text_field('categoria', 'Categoría', v.get('categoria',''), placeholder='Ej: Analgésicos, Antibióticos…') }}
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-3">{{ number_field('stock_actual', 'Stock actual', v.get('stock_actual',0), step='1') }}</div>
+            <div class="col-md-3">{{ number_field('stock_minimo', 'Stock mínimo', v.get('stock_minimo',0), step='1') }}</div>
+            <div class="col-md-3">{{ number_field('punto_reorden', 'Punto de reorden', v.get('punto_reorden',0), step='1') }}</div>
+            <div class="col-md-3">{{ select_field('proveedor_id', 'Proveedor', proveedor_opts, v.get('proveedor_id','')) }}</div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6">{{ number_field('precio_compra', 'Precio de compra', v.get('precio_compra',0)) }}</div>
+            <div class="col-md-6">{{ number_field('precio_venta', 'Precio de venta', v.get('precio_venta',0)) }}</div>
+        </div>
+
+        <div class="d-flex gap-4">
+            {{ checkbox_field('requiere_receta', 'Requiere receta', v.get('requiere_receta', False)) }}
+            {{ checkbox_field('activo', 'Activo', v.get('activo', True)) }}
+        </div>
+    </div>
+    <div class="card-footer d-flex justify-content-end gap-2 bg-white">
+        <a href="{{ url_for('productos.list_view') }}" class="btn btn-secondary">Cancelar</a>
+        <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Guardar</button>
+    </div>
+</form>
+{% endblock %}

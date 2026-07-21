@@ -1,0 +1,220 @@
+{% extends 'base.html' %}
+
+{% block title %}Inicio · Farmacia Hidalgo{% endblock %}
+{% block page_title %}Inicio{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Resumen del día</h1>
+        <p class="page-subtitle">{{ today }}</p>
+    </div>
+</div>
+
+{# --- Row 1: KPI cards ---------------------------------------------------- #}
+<div class="row g-3 mb-4">
+    <div class="col-12 col-md-6 col-xl-3">
+        <div class="kpi-card kpi-teal">
+            <div class="kpi-icon"><i class="bi bi-cash-coin"></i></div>
+            <div class="kpi-body">
+                <p class="kpi-label">Ventas hoy</p>
+                <p class="kpi-value">{{ ventas_hoy_count }}</p>
+                <p class="kpi-sub">
+                    Total: <strong>${{ '{:,.2f}'.format(monto_ventas_hoy).replace(',', 'X').replace('.', ',').replace('X', '.') }}</strong>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-md-6 col-xl-3">
+        <div class="kpi-card kpi-blue">
+            <div class="kpi-icon"><i class="bi bi-receipt-cutoff"></i></div>
+            <div class="kpi-body">
+                <p class="kpi-label">Ticket promedio</p>
+                <p class="kpi-value">${{ '{:,.2f}'.format(ticket_promedio_hoy).replace(',', 'X').replace('.', ',').replace('X', '.') }}</p>
+                <p class="kpi-sub">Hoy</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-md-6 col-xl-3">
+        <div class="kpi-card kpi-red">
+            <div class="kpi-icon"><i class="bi bi-exclamation-triangle-fill"></i></div>
+            <div class="kpi-body">
+                <p class="kpi-label">Stock crítico</p>
+                <p class="kpi-value">{{ stock_critico_count }}</p>
+                <p class="kpi-sub">
+                    <a href="{{ url_for('productos.list_view', status='CRITICO') }}">Ver productos &rarr;</a>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-md-6 col-xl-3">
+        <div class="kpi-card kpi-yellow">
+            <div class="kpi-icon"><i class="bi bi-bell-fill"></i></div>
+            <div class="kpi-body">
+                <p class="kpi-label">Clientes en espera</p>
+                <p class="kpi-value">{{ clientes_espera_count }}</p>
+                <p class="kpi-sub">
+                    <a href="{{ url_for('clientes_alerta.list_view') }}">Ver alertas &rarr;</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+{# --- Row 2: line + top productos --------------------------------------- #}
+<div class="row g-3 mb-3">
+    <div class="col-12 col-lg-7">
+        <div class="card-elevated h-100">
+            <div class="card-header"><h5>Ventas últimos 7 días</h5></div>
+            <div class="card-body"><canvas id="chartVentas7d" height="120"></canvas></div>
+        </div>
+    </div>
+    <div class="col-12 col-lg-5">
+        <div class="card-elevated h-100">
+            <div class="card-header"><h5>Top 10 productos (últimos 30 días)</h5></div>
+            <div class="card-body"><canvas id="chartTopProductos" height="160"></canvas></div>
+        </div>
+    </div>
+</div>
+
+{# --- Row 3: categorías + estado de stock ------------------------------- #}
+<div class="row g-3">
+    <div class="col-12 col-lg-6">
+        <div class="card-elevated h-100">
+            <div class="card-header"><h5>Stock por categoría</h5></div>
+            <div class="card-body"><canvas id="chartCategorias" height="200"></canvas></div>
+        </div>
+    </div>
+    <div class="col-12 col-lg-6">
+        <div class="card-elevated h-100">
+            <div class="card-header"><h5>Estado de stock</h5></div>
+            <div class="card-body"><canvas id="chartStockStatus" height="200"></canvas></div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    // Chart.js global defaults — applied once per page load.
+    if (typeof Chart === 'undefined') return;
+    Chart.defaults.font.family = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    Chart.defaults.color = '#64748b';
+    Chart.defaults.borderColor = '#e2e8f0';
+    Chart.defaults.plugins.legend.labels.usePointStyle = true;
+    Chart.defaults.plugins.legend.labels.boxWidth = 8;
+    Chart.defaults.plugins.legend.labels.padding = 16;
+    Chart.defaults.plugins.tooltip.backgroundColor = '#0f172a';
+    Chart.defaults.plugins.tooltip.padding = 12;
+    Chart.defaults.plugins.tooltip.cornerRadius = 8;
+    Chart.defaults.plugins.tooltip.titleFont = { weight: '600' };
+    Chart.defaults.responsive = true;
+    Chart.defaults.maintainAspectRatio = false;
+
+    // Semantic palette (kept in sync with app.css tokens).
+    var palette = {
+        primary: '#0d9488',
+        primarySoft: 'rgba(13, 148, 136, 0.12)',
+        success: '#16a34a',
+        warning: '#eab308',
+        warningStrong: '#ea580c',
+        danger: '#dc2626',
+        info: '#0284c7',
+        muted: ['#0d9488', '#0284c7', '#16a34a', '#ea580c', '#eab308', '#64748b', '#94a3b8', '#cbd5e1', '#0f766e', '#075985']
+    };
+
+    // Status colors in the correct severity order:
+    // SIN STOCK (red) > CRÍTICO (orange) > BAJO (yellow) > OK (green).
+    var statusColors = [palette.success, palette.warning, palette.warningStrong, palette.danger];
+
+    var statusEl = document.getElementById('chartStockStatus');
+    if (statusEl) {
+        new Chart(statusEl, {
+            type: 'doughnut',
+            data: {
+                labels: {{ chart_status_labels|tojson }},
+                datasets: [{
+                    data: {{ chart_status_values|tojson }},
+                    backgroundColor: statusColors,
+                    borderWidth: 0
+                }]
+            },
+            options: { plugins: { legend: { position: 'bottom' } } }
+        });
+    }
+
+    var ventasEl = document.getElementById('chartVentas7d');
+    if (ventasEl) {
+        new Chart(ventasEl, {
+            type: 'line',
+            data: {
+                labels: {{ chart_days|tojson }},
+                datasets: [{
+                    label: 'Monto ($)',
+                    data: {{ chart_montos|tojson }},
+                    borderColor: palette.primary,
+                    backgroundColor: palette.primarySoft,
+                    fill: true,
+                    tension: 0.3,
+                    pointRadius: 4,
+                    pointBackgroundColor: '#ffffff',
+                    pointBorderColor: palette.primary,
+                    pointBorderWidth: 2
+                }]
+            },
+            options: {
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { grid: { display: false } },
+                    y: { grid: { color: '#e2e8f0' }, beginAtZero: true }
+                }
+            }
+        });
+    }
+
+    var topEl = document.getElementById('chartTopProductos');
+    if (topEl) {
+        new Chart(topEl, {
+            type: 'bar',
+            data: {
+                labels: {{ top_names|tojson }},
+                datasets: [{
+                    label: 'Cantidad',
+                    data: {{ top_qtys|tojson }},
+                    backgroundColor: palette.primary,
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                indexAxis: 'y',
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { grid: { color: '#e2e8f0' }, beginAtZero: true },
+                    y: { grid: { display: false } }
+                }
+            }
+        });
+    }
+
+    var catEl = document.getElementById('chartCategorias');
+    if (catEl) {
+        new Chart(catEl, {
+            type: 'doughnut',
+            data: {
+                labels: {{ chart_categorias|tojson }},
+                datasets: [{
+                    data: {{ chart_categorias_values|tojson }},
+                    backgroundColor: palette.muted,
+                    borderWidth: 0
+                }]
+            },
+            options: { plugins: { legend: { position: 'bottom' } } }
+        });
+    }
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% from '_components/form_field.html' import text_field, number_field, checkbox_field %}
+
+{% block title %}{% if mode == 'create' %}Nueva{% else %}Editar{% endif %} obra social{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+    <a href="{{ url_for('obras_sociales.list_view') }}" class="btn btn-link p-0">&larr; Volver al listado</a>
+</div>
+
+<h1 class="h3 mb-4">{% if mode == 'create' %}Nueva{% else %}Editar{% endif %} obra social</h1>
+
+<form method="POST" novalidate class="card shadow-sm">
+    <div class="card-body">
+        {% set v = item or {} %}
+        {{ text_field('nombre', 'Nombre', v.get('nombre',''), required=True) }}
+        <div class="row">
+            <div class="col-md-6">{{ text_field('codigo', 'Código', v.get('codigo',''), required=True) }}</div>
+            <div class="col-md-6">{{ number_field('porcentaje_cobro', 'Porcentaje de cobro', v.get('porcentaje_cobro',0), step='0.01', help_text='Ej: 60 para 60%') }}</div>
+        </div>
+        {{ text_field('email_contacto', 'Email de contacto', v.get('email_contacto',''), type='email') }}
+        {{ checkbox_field('activo', 'Activa', v.get('activo', True)) }}
+    </div>
+    <div class="card-footer d-flex justify-content-end gap-2 bg-white">
+        <a href="{{ url_for('obras_sociales.list_view') }}" class="btn btn-secondary">Cancelar</a>
+        <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Guardar</button>
+    </div>
+</form>
+{% endblock %}

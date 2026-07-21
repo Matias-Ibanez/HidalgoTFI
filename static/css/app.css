@@ -1,0 +1,871 @@
+/* =============================================================================
+ * Farmacia Hidalgo — visual layer overrides on top of Bootstrap 5.3.
+ *
+ * This file is the single source of truth for the design tokens (colors,
+ * shadows, radii, spacing) used across the app. Bootstrap's own CSS variables
+ * (`--bs-primary`, `--bs-success`, etc.) are remapped on `:root` so any
+ * Bootstrap utility (`bg-primary`, `text-success`, `btn-primary`...) picks
+ * up the palette automatically.
+ *
+ * Conventions:
+ *   - All custom classes use a BEM-ish hyphenated naming (no underscore).
+ *   - Custom color classes (`.bg-warning-strong`, `.badge-*`) live alongside
+ *     the palette they consume.
+ *   - Chart.js and JS hooks reference these tokens via raw hex where needed
+ *     (Chart.js reads JS literals, not CSS vars); keep those in sync when
+ *     changing `--color-*`.
+ * ========================================================================== */
+
+/* ---------------------------------------------------------------------------
+ * 1. Design tokens
+ * ------------------------------------------------------------------------ */
+
+:root {
+    /* Brand */
+    --color-primary: #0d9488;          /* teal-600 */
+    --color-primary-hover: #0f766e;    /* teal-700 */
+    --color-primary-soft: #ccfbf1;     /* teal-100 */
+    --color-primary-contrast: #ffffff;
+
+    /* Semantic */
+    --color-success: #16a34a;          /* green-600 */
+    --color-success-soft: #dcfce7;     /* green-100 */
+    --color-warning: #eab308;          /* yellow-500 */
+    --color-warning-soft: #fef9c3;     /* yellow-100 */
+    --color-warning-strong: #ea580c;   /* orange-600 — CRITICO */
+    --color-warning-strong-soft: #ffedd5;
+    --color-danger: #dc2626;           /* red-600 */
+    --color-danger-soft: #fee2e2;
+    --color-info: #0284c7;             /* sky-600 */
+    --color-info-soft: #e0f2fe;
+
+    /* Surfaces */
+    --color-bg: #f1f5f9;               /* slate-100 */
+    --color-surface: #ffffff;
+    --color-surface-hover: #f8fafc;
+    --color-border: #e2e8f0;
+    --color-border-strong: #cbd5e1;
+
+    /* Text */
+    --color-text: #0f172a;
+    --color-text-muted: #64748b;
+    --color-text-inverse: #ffffff;
+
+    /* Elevation */
+    --shadow-sm: 0 1px 2px 0 rgba(15, 23, 42, 0.05);
+    --shadow-md: 0 4px 6px -1px rgba(15, 23, 42, 0.10), 0 2px 4px -2px rgba(15, 23, 42, 0.10);
+    --shadow-lg: 0 10px 15px -3px rgba(15, 23, 42, 0.10), 0 4px 6px -4px rgba(15, 23, 42, 0.10);
+
+    /* Radius */
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 16px;
+    --radius-pill: 999px;
+
+    /* Layout */
+    --sidebar-width: 240px;
+    --sidebar-width-collapsed: 64px;
+    --header-height: 64px;
+    --topbar-height: 64px;
+}
+
+/* Remap Bootstrap's CSS variables to our tokens so all utilities
+ * (.btn-primary, .bg-success, .text-danger, .alert-warning, etc.) inherit. */
+:root,
+[data-bs-theme="light"] {
+    --bs-primary: var(--color-primary);
+    --bs-primary-rgb: 13, 148, 136;
+    --bs-primary-bg-subtle: var(--color-primary-soft);
+    --bs-primary-text-emphasis: var(--color-primary-hover);
+
+    --bs-success: var(--color-success);
+    --bs-success-rgb: 22, 163, 74;
+
+    --bs-warning: var(--color-warning);
+    --bs-warning-rgb: 234, 179, 8;
+
+    --bs-danger: var(--color-danger);
+    --bs-danger-rgb: 220, 38, 38;
+
+    --bs-info: var(--color-info);
+    --bs-info-rgb: 2, 132, 199;
+
+    --bs-body-bg: var(--color-bg);
+    --bs-body-color: var(--color-text);
+    --bs-border-color: var(--color-border);
+    --bs-secondary-color: var(--color-text-muted);
+}
+
+/* ---------------------------------------------------------------------------
+ * 2. Base
+ * ------------------------------------------------------------------------ */
+
+html,
+body {
+    height: 100%;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: var(--color-text);
+    background-color: var(--color-bg);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+a {
+    color: var(--color-primary);
+    text-decoration: none;
+}
+
+a:hover {
+    color: var(--color-primary-hover);
+    text-decoration: underline;
+}
+
+/* ---------------------------------------------------------------------------
+ * 3. Custom color classes (semantic-only colors missing from Bootstrap)
+ * ------------------------------------------------------------------------ */
+
+.bg-warning-strong {
+    background-color: var(--color-warning-strong) !important;
+    color: var(--color-text-inverse) !important;
+}
+
+.text-warning-strong {
+    color: var(--color-warning-strong) !important;
+}
+
+.bg-primary-soft {
+    background-color: var(--color-primary-soft) !important;
+    color: var(--color-primary-hover) !important;
+}
+
+.bg-success-soft {
+    background-color: var(--color-success-soft) !important;
+    color: #166534 !important;
+}
+
+.bg-warning-soft {
+    background-color: var(--color-warning-soft) !important;
+    color: #854d0e !important;
+}
+
+.bg-danger-soft {
+    background-color: var(--color-danger-soft) !important;
+    color: #991b1b !important;
+}
+
+.bg-info-soft {
+    background-color: var(--color-info-soft) !important;
+    color: #075985 !important;
+}
+
+/* ---------------------------------------------------------------------------
+ * 4. Buttons
+ * ------------------------------------------------------------------------ */
+
+.btn-primary {
+    --bs-btn-bg: var(--color-primary);
+    --bs-btn-border-color: var(--color-primary);
+    --bs-btn-hover-bg: var(--color-primary-hover);
+    --bs-btn-hover-border-color: var(--color-primary-hover);
+    --bs-btn-active-bg: var(--color-primary-hover);
+    --bs-btn-active-border-color: var(--color-primary-hover);
+    --bs-btn-disabled-bg: var(--color-primary);
+    --bs-btn-disabled-border-color: var(--color-primary);
+    --bs-btn-color: #fff;
+    --bs-btn-hover-color: #fff;
+    --bs-btn-active-color: #fff;
+}
+
+.btn-primary-soft {
+    background-color: var(--color-primary-soft);
+    color: var(--color-primary-hover);
+    border: 1px solid transparent;
+    font-weight: 500;
+}
+
+.btn-primary-soft:hover {
+    background-color: #b6f1e6;
+    color: var(--color-primary-hover);
+}
+
+.btn {
+    border-radius: var(--radius-md);
+    font-weight: 500;
+    padding: 0.5rem 1rem;
+    transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.05s ease;
+}
+
+.btn-sm {
+    border-radius: var(--radius-sm);
+    padding: 0.35rem 0.7rem;
+}
+
+.btn:active {
+    transform: translateY(1px);
+}
+
+.btn-group-sm > .btn {
+    border-radius: var(--radius-sm);
+}
+
+/* ---------------------------------------------------------------------------
+ * 5. Sidebar
+ * ------------------------------------------------------------------------ */
+
+.sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: var(--sidebar-width);
+    height: 100vh;
+    background-color: var(--color-surface);
+    border-right: 1px solid var(--color-border);
+    overflow-y: auto;
+    overflow-x: hidden;
+    transition: width 0.2s ease, transform 0.2s ease;
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+}
+
+.sidebar-header {
+    display: flex;
+    align-items: center;
+    height: var(--header-height);
+    padding: 0 1.25rem;
+    border-bottom: 1px solid var(--color-border);
+    flex-shrink: 0;
+}
+
+.sidebar-brand {
+    font-weight: 600;
+    font-size: 1.05rem;
+    color: var(--color-text);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.sidebar-brand .brand-icon {
+    color: var(--color-primary);
+    font-size: 1.25rem;
+    flex-shrink: 0;
+}
+
+.sidebar-nav {
+    display: flex;
+    flex-direction: column;
+    padding: 0.75rem 0.5rem;
+    gap: 2px;
+    flex: 1 1 auto;
+}
+
+.sidebar-link {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.55rem 0.85rem;
+    border-radius: var(--radius-md);
+    color: var(--color-text);
+    font-size: 0.92rem;
+    font-weight: 500;
+    text-decoration: none;
+    border-left: 3px solid transparent;
+    transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.sidebar-link i.bi {
+    font-size: 1.1rem;
+    flex-shrink: 0;
+    width: 1.1rem;
+    text-align: center;
+    color: var(--color-text-muted);
+    transition: color 0.12s ease;
+}
+
+.sidebar-link:hover {
+    background-color: var(--color-surface-hover);
+    color: var(--color-text);
+    text-decoration: none;
+}
+
+.sidebar-link:hover i.bi {
+    color: var(--color-primary);
+}
+
+.sidebar-link.active {
+    background-color: var(--color-primary-soft);
+    color: var(--color-primary-hover);
+    border-left-color: var(--color-primary);
+}
+
+.sidebar-link.active i.bi {
+    color: var(--color-primary);
+}
+
+/* Mobile: hide sidebar off-canvas, slide in when checkbox is checked. */
+.sidebar-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background-color: rgba(15, 23, 42, 0.4);
+    z-index: 999;
+}
+
+@media (max-width: 991.98px) {
+    .sidebar {
+        transform: translateX(-100%);
+        box-shadow: var(--shadow-lg);
+    }
+    #sidebar-toggle:checked ~ .sidebar {
+        transform: translateX(0);
+    }
+    #sidebar-toggle:checked ~ .sidebar-backdrop {
+        display: block;
+    }
+}
+
+/* ---------------------------------------------------------------------------
+ * 6. Main layout wrapper + topbar
+ * ------------------------------------------------------------------------ */
+
+.main-wrapper {
+    margin-left: var(--sidebar-width);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    transition: margin-left 0.2s ease;
+}
+
+@media (max-width: 991.98px) {
+    .main-wrapper {
+        margin-left: 0;
+    }
+}
+
+.topbar {
+    height: var(--topbar-height);
+    background-color: var(--color-surface);
+    border-bottom: 1px solid var(--color-border);
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0 1.5rem;
+    position: sticky;
+    top: 0;
+    z-index: 500;
+}
+
+.topbar-hamburger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    color: var(--color-text);
+    transition: background-color 0.12s ease;
+}
+
+.topbar-hamburger:hover {
+    background-color: var(--color-surface-hover);
+}
+
+.topbar-hamburger i.bi {
+    font-size: 1.5rem;
+}
+
+.topbar-title {
+    font-size: 1.05rem;
+    font-weight: 600;
+    margin: 0;
+    color: var(--color-text);
+    flex: 1 1 auto;
+}
+
+.topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-shrink: 0;
+}
+
+.main-content {
+    padding: 1.5rem;
+    flex: 1 1 auto;
+}
+
+/* ---------------------------------------------------------------------------
+ * 7. Cards (elevated)
+ * ------------------------------------------------------------------------ */
+
+.card {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background-color: var(--color-surface);
+}
+
+.card-elevated {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background-color: var(--color-surface);
+    box-shadow: var(--shadow-sm);
+    transition: box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.card-elevated:hover {
+    box-shadow: var(--shadow-md);
+}
+
+.card-elevated .card-header {
+    background-color: transparent;
+    border-bottom: 1px solid var(--color-border);
+    padding: 1rem 1.25rem;
+}
+
+.card-elevated .card-header h5,
+.card-elevated .card-header h6 {
+    margin: 0;
+    font-weight: 600;
+    color: var(--color-text);
+}
+
+.card-elevated .card-body {
+    padding: 1.25rem;
+}
+
+/* ---------------------------------------------------------------------------
+ * 8. KPI cards
+ * ------------------------------------------------------------------------ */
+
+.kpi-card {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.25rem;
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
+    height: 100%;
+    transition: box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.kpi-card:hover {
+    box-shadow: var(--shadow-md);
+}
+
+.kpi-card .kpi-icon {
+    flex-shrink: 0;
+    width: 56px;
+    height: 56px;
+    border-radius: var(--radius-md);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+}
+
+.kpi-card .kpi-body {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.kpi-card .kpi-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--color-text-muted);
+    margin: 0 0 0.25rem 0;
+}
+
+.kpi-card .kpi-value {
+    font-size: 1.75rem;
+    font-weight: 700;
+    line-height: 1.1;
+    color: var(--color-text);
+    margin: 0;
+}
+
+.kpi-card .kpi-sub {
+    font-size: 0.82rem;
+    color: var(--color-text-muted);
+    margin: 0.25rem 0 0 0;
+}
+
+.kpi-card .kpi-sub a {
+    font-weight: 500;
+}
+
+/* Per-icon color tints */
+.kpi-card.kpi-teal .kpi-icon {
+    background-color: var(--color-primary-soft);
+    color: var(--color-primary-hover);
+}
+
+.kpi-card.kpi-blue .kpi-icon {
+    background-color: var(--color-info-soft);
+    color: #075985;
+}
+
+.kpi-card.kpi-red .kpi-icon {
+    background-color: var(--color-danger-soft);
+    color: #991b1b;
+}
+
+.kpi-card.kpi-yellow .kpi-icon {
+    background-color: var(--color-warning-soft);
+    color: #854d0e;
+}
+
+.kpi-card.kpi-orange .kpi-icon {
+    background-color: var(--color-warning-strong-soft);
+    color: #9a3412;
+}
+
+.kpi-card.kpi-green .kpi-icon {
+    background-color: var(--color-success-soft);
+    color: #166534;
+}
+
+/* ---------------------------------------------------------------------------
+ * 9. Empty states
+ * ------------------------------------------------------------------------ */
+
+.empty-state {
+    text-align: center;
+    padding: 3rem 1.5rem;
+    color: var(--color-text-muted);
+}
+
+.empty-state-icon {
+    font-size: 3rem;
+    color: var(--color-border-strong);
+    display: inline-block;
+    margin-bottom: 1rem;
+}
+
+.empty-state-title {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--color-text);
+    margin: 0 0 0.5rem 0;
+}
+
+.empty-state-text {
+    font-size: 0.95rem;
+    color: var(--color-text-muted);
+    margin: 0 auto 1.25rem auto;
+    max-width: 480px;
+}
+
+/* ---------------------------------------------------------------------------
+ * 10. Tables (.table-clean)
+ * ------------------------------------------------------------------------ */
+
+.table-clean {
+    --bs-table-bg: transparent;
+    margin-bottom: 0;
+}
+
+.table-clean > :not(caption) > * > * {
+    padding: 0.85rem 1rem;
+}
+
+.table-clean thead th {
+    background-color: var(--color-surface-hover);
+    border-bottom: 1px solid var(--color-border);
+    color: var(--color-text-muted);
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-weight: 600;
+}
+
+.table-clean tbody tr {
+    border-bottom: 1px solid var(--color-border);
+    transition: background-color 0.12s ease;
+}
+
+.table-clean tbody tr:last-child {
+    border-bottom: none;
+}
+
+.table-clean tbody tr:hover {
+    background-color: var(--color-surface-hover);
+}
+
+.table-clean .btn-group-sm > .btn {
+    padding: 0.25rem 0.55rem;
+    font-size: 0.82rem;
+}
+
+/* ---------------------------------------------------------------------------
+ * 11. Forms (.form-section)
+ * ------------------------------------------------------------------------ */
+
+.form-section {
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: 1.5rem;
+    margin-bottom: 1.25rem;
+}
+
+.form-section-heading {
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--color-text-muted);
+    margin: 0 0 1rem 0;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.form-label {
+    font-weight: 500;
+    font-size: 0.9rem;
+    color: var(--color-text);
+    margin-bottom: 0.35rem;
+}
+
+.form-control,
+.form-select {
+    border-radius: var(--radius-md);
+    border-color: var(--color-border);
+    padding: 0.55rem 0.85rem;
+    font-size: 0.92rem;
+}
+
+.form-control:focus,
+.form-select:focus {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.15);
+}
+
+.form-text {
+    font-size: 0.82rem;
+    color: var(--color-text-muted);
+}
+
+/* ---------------------------------------------------------------------------
+ * 12. Flash messages
+ * ------------------------------------------------------------------------ */
+
+.flash-container {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-bottom: 1.25rem;
+}
+
+.flash-message {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.85rem 1rem;
+    border-radius: var(--radius-md);
+    border: 1px solid transparent;
+    font-size: 0.92rem;
+    font-weight: 500;
+}
+
+.flash-message i.bi {
+    font-size: 1.15rem;
+    flex-shrink: 0;
+}
+
+.flash-success {
+    background-color: var(--color-success-soft);
+    color: #166534;
+    border-color: #bbf7d0;
+}
+
+.flash-danger {
+    background-color: var(--color-danger-soft);
+    color: #991b1b;
+    border-color: #fecaca;
+}
+
+.flash-warning {
+    background-color: var(--color-warning-soft);
+    color: #854d0e;
+    border-color: #fde68a;
+}
+
+.flash-info {
+    background-color: var(--color-info-soft);
+    color: #075985;
+    border-color: #bae6fd;
+}
+
+/* ---------------------------------------------------------------------------
+ * 13. Badges (status)
+ * ------------------------------------------------------------------------ */
+
+.badge {
+    font-weight: 500;
+    letter-spacing: 0.2px;
+    padding: 0.35em 0.65em;
+    border-radius: var(--radius-sm);
+}
+
+/* Used directly by stock_badge() via STOCK_BADGE_CLASSES (no need to add
+ * .badge-* wrapper since the badge class already paints via bg-* utilities).
+ * These hooks remain available if a template wants explicit component class. */
+.badge-SIN_STOCK {
+    background-color: var(--color-danger);
+    color: var(--color-text-inverse);
+}
+
+.badge-CRITICO {
+    background-color: var(--color-warning-strong);
+    color: var(--color-text-inverse);
+}
+
+.badge-BAJO {
+    background-color: var(--color-warning);
+    color: #422006;
+}
+
+.badge-OK {
+    background-color: var(--color-success);
+    color: var(--color-text-inverse);
+}
+
+/* ---------------------------------------------------------------------------
+ * 14. Loading spinner / overlay
+ * ------------------------------------------------------------------------ */
+
+.loading-spinner {
+    display: inline-block;
+    width: 1rem;
+    height: 1rem;
+    border: 2px solid rgba(255, 255, 255, 0.4);
+    border-top-color: currentColor;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    vertical-align: -0.125em;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+.loading-overlay {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(15, 23, 42, 0.45);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 2000;
+    backdrop-filter: blur(2px);
+}
+
+.loading-overlay.is-active {
+    display: flex;
+}
+
+.loading-overlay .loading-spinner {
+    width: 2.5rem;
+    height: 2.5rem;
+    border-width: 3px;
+    color: #ffffff;
+}
+
+/* Trigger pattern (attach to any form submit handler, e.g.):
+ *
+ *   document.querySelectorAll('form[data-loading]').forEach(f => {
+ *       f.addEventListener('submit', () => {
+ *           document.getElementById('global-loading').classList.add('is-active');
+ *       });
+ *   });
+ *
+ * Plus one <div id="global-loading" class="loading-overlay"></div> at the
+ * end of <body>. CSS is ready; wiring is intentionally left to callers. */
+
+/* ---------------------------------------------------------------------------
+ * 15. Misc polish
+ * ------------------------------------------------------------------------ */
+
+.text-muted {
+    color: var(--color-text-muted) !important;
+}
+
+.page-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+}
+
+.page-header h1 {
+    font-size: 1.5rem;
+    font-weight: 600;
+    margin: 0;
+}
+
+.page-header .page-subtitle {
+    font-size: 0.9rem;
+    color: var(--color-text-muted);
+    margin: 0.25rem 0 0 0;
+}
+
+@media (max-width: 575.98px) {
+    .topbar {
+        padding: 0 1rem;
+    }
+    .main-content {
+        padding: 1rem;
+    }
+    .kpi-card .kpi-value {
+        font-size: 1.5rem;
+    }
+}
+
+/* ---------------------------------------------------------------------------
+ * 16. Ventas form (Tom Select + quantity stepper + recent chips)
+ * ------------------------------------------------------------------------ */
+
+.ts-wrapper.productos-ts .ts-control {
+    border-radius: var(--radius-md, 10px);
+    padding: 0.5rem 0.75rem;
+    font-size: 1rem;
+}
+.ts-wrapper.productos-ts .ts-dropdown {
+    border-radius: var(--radius-md, 10px);
+    box-shadow: var(--shadow-lg, 0 10px 15px -3px rgba(15, 23, 42, 0.1));
+}
+
+.quantity-stepper .btn {
+    min-width: 44px;
+}
+.quantity-stepper input {
+    -moz-appearance: textfield;
+}
+.quantity-stepper input::-webkit-outer-spin-button,
+.quantity-stepper input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.reciente-chip {
+    border-radius: 999px;
+    font-size: 0.875rem;
+}
+.reciente-chip .badge {
+    font-weight: 500;
+}

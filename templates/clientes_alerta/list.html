@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+{% from '_components/table.html' import data_table %}
+
+{% block title %}Clientes en Alerta{% endblock %}
+{% block page_title %}Clientes en Alerta{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Clientes en Alerta</h1>
+        <p class="page-subtitle">{{ total }} {{ 'pendiente' if not show_all else 'en total' }}{{ '' if total == 1 else 's' }}</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('clientes_alerta.list_view', **({'q': search} if search else {})) }}"
+           class="btn btn-outline-secondary btn-sm">
+            {% if show_all %}Mostrar solo pendientes{% else %}Mostrar todos{% endif %}
+        </a>
+        <a href="{{ url_for('clientes_alerta.create') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Nuevo</a>
+    </div>
+</div>
+
+<form method="GET" class="row g-2 mb-3">
+    <div class="col-12 col-md-6 col-lg-4">
+        <input type="search" name="q" value="{{ search }}" class="form-control" placeholder="Buscar por nombre, teléfono o medicamento">
+    </div>
+    {% if show_all %}<input type="hidden" name="all" value="1">{% endif %}
+    <div class="col-auto"><button type="submit" class="btn btn-outline-secondary"><i class="bi bi-search"></i> Buscar</button></div>
+    {% if search %}<div class="col-auto"><a href="{{ url_for('clientes_alerta.list_view') }}{{ '?all=1' if show_all else '' }}" class="btn btn-link">Limpiar</a></div>{% endif %}
+</form>
+
+{% set rows = [] %}
+{% for c in items %}
+    {% set cls = {'pendiente':'bg-warning text-dark','notificado':'bg-success','cancelado':'bg-secondary'}.get(c.estado, 'bg-secondary') %}
+    {% set _ = rows.append([
+        c.nombre_paciente or '—',
+        c.telefono or '—',
+        c.medicamento_nombre or '—',
+        (c.fecha_solicitud|string)[:10],
+        '<span class="badge ' ~ cls ~ '">' ~ (c.estado or '') ~ '</span>',
+        '<div class="btn-group btn-group-sm">'
+          ~ '<a href="' ~ url_for('clientes_alerta.detail', cliente_id=c.id) ~ '" class="btn btn-outline-secondary">Ver</a>'
+          ~ '<a href="' ~ url_for('clientes_alerta.update', cliente_id=c.id) ~ '" class="btn btn-outline-primary">Editar</a>'
+          ~ '<button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#del-' ~ c.id ~ '">Eliminar</button>'
+        ~ '</div>'
+    ]) %}
+{% endfor %}
+
+{{ data_table(
+    ['Paciente', 'Teléfono', 'Medicamento', 'Fecha solicitud', 'Estado', 'Acciones'],
+    rows,
+    empty_title=('No hay clientes en espera' if not show_all else 'Sin clientes en alerta'),
+    empty_text=('Cuando un cliente se registre para ser notificado, lo vas a ver acá.' if not show_all else 'Todavía no se cargaron clientes en alerta.'),
+    empty_cta_url=url_for('clientes_alerta.create'),
+    empty_cta_label='Nuevo cliente',
+    empty_icon='bi-bell'
+) }}
+
+{% if total_pages > 1 %}
+<nav class="mt-3">
+    <ul class="pagination">
+        <li class="page-item {{ 'disabled' if page <= 1 else '' }}">
+            <a class="page-link" href="{{ url_for('clientes_alerta.list_view', page=page-1, q=search, **{'all':'1'} if show_all else {}) }}">Anterior</a>
+        </li>
+        <li class="page-item disabled"><span class="page-link">Página {{ page }} de {{ total_pages }}</span></li>
+        <li class="page-item {{ 'disabled' if page >= total_pages else '' }}">
+            <a class="page-link" href="{{ url_for('clientes_alerta.list_view', page=page+1, q=search, **{'all':'1'} if show_all else {}) }}">Siguiente</a>
+        </li>
+    </ul>
+</nav>
+{% endif %}
+
+{% for c in items %}
+<div class="modal fade" id="del-{{ c.id }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title">Confirmar eliminación</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body"><p>¿Eliminar el registro de <strong>{{ c.nombre_paciente }}</strong> ({{ c.medicamento_nombre }})?</p></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <form method="POST" action="{{ url_for('clientes_alerta.delete', cliente_id=c.id) }}" class="d-inline">
+                    <button type="submit" class="btn btn-danger"><i class="bi bi-trash me-1"></i>Eliminar</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endblock %}

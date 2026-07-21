@@ -1,0 +1,113 @@
+{% extends 'base.html' %}
+
+{% block title %}Orden #{{ item.id }}{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+    <a href="{{ url_for('ordenes_compra.list_view') }}" class="btn btn-link p-0">&larr; Volver al listado</a>
+</div>
+
+<div class="d-flex flex-wrap justify-content-between align-items-start mb-4 gap-2">
+    <div>
+        <h1 class="h3 mb-1">Orden #{{ item.id }}</h1>
+        {% set cls = {'enviada':'bg-info text-dark','recibida':'bg-success','cancelada':'bg-secondary'}.get(item.estado, 'bg-secondary') %}
+        <span class="badge {{ cls }}">{{ item.estado }}</span>
+        {% if proveedor %}<span class="ms-2 text-muted">{{ proveedor.nombre }}</span>{% endif %}
+    </div>
+    <div class="btn-group">
+        {% if item.estado == 'enviada' %}
+        <button type="button" class="btn btn-outline-success" data-bs-toggle="modal" data-bs-target="#recibirModal">
+            <i class="bi bi-check2-circle me-1"></i>Marcar recibida
+        </button>
+        <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#cancelarModal">
+            <i class="bi bi-x-circle me-1"></i>Cancelar
+        </button>
+        {% endif %}
+        <a href="{{ url_for('ordenes_compra.update', orden_id=item.id) }}" class="btn btn-outline-primary"><i class="bi bi-pencil me-1"></i>Editar</a>
+        <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#delDetail"><i class="bi bi-trash me-1"></i>Eliminar</button>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-12 col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white"><strong>Detalle</strong></div>
+            <ul class="list-group list-group-flush">
+                <li class="list-group-item"><span class="text-muted">Proveedor:</span>
+                    {% if proveedor %}<a href="{{ url_for('proveedores.detail', proveedor_id=proveedor.id) }}">{{ proveedor.nombre }}</a>{% else %}—{% endif %}
+                </li>
+                <li class="list-group-item"><span class="text-muted">Fecha de orden:</span> {{ (item.fecha_orden|string)[:16].replace('T', ' ') }}</li>
+                <li class="list-group-item"><span class="text-muted">Fecha de recepción:</span> {{ (item.fecha_recepcion|string)[:16].replace('T', ' ') if item.fecha_recepcion else '—' }}</li>
+                <li class="list-group-item"><span class="text-muted">Número de remito:</span> {{ item.numero_remito or '—' }}</li>
+                <li class="list-group-item"><span class="text-muted">Notas:</span><br>{{ item.notas or '—' }}</li>
+            </ul>
+        </div>
+    </div>
+    <div class="col-12 col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white"><strong>Montos</strong></div>
+            <ul class="list-group list-group-flush">
+                <li class="list-group-item"><span class="text-muted">Monto estimado:</span> ${{ '{:,.2f}'.format(item.monto_estimado or 0).replace(',', 'X').replace('.', ',').replace('X', '.') }}</li>
+                <li class="list-group-item"><span class="text-muted">Monto real:</span> ${{ '{:,.2f}'.format(item.monto_real or 0).replace(',', 'X').replace('.', ',').replace('X', '.') }}</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="recibirModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" action="{{ url_for('ordenes_compra.marcar_recibida', orden_id=item.id) }}">
+                <div class="modal-header">
+                    <h5 class="modal-title">Marcar orden como recibida</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Número de remito</label>
+                        <input type="text" class="form-control" name="numero_remito" value="{{ item.numero_remito or '' }}">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Monto real</label>
+                        <input type="number" step="any" class="form-control" name="monto_real" value="{{ item.monto_real or '' }}">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-success"><i class="bi bi-check2-circle me-1"></i>Confirmar recepción</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="cancelarModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title">Cancelar orden</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body"><p>¿Cancelar la orden <strong>#{{ item.id }}</strong>?</p></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Volver</button>
+                <form method="POST" action="{{ url_for('ordenes_compra.cancelar', orden_id=item.id) }}" class="d-inline">
+                    <button type="submit" class="btn btn-warning"><i class="bi bi-x-circle me-1"></i>Cancelar orden</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="delDetail" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title">Confirmar eliminación</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body"><p>¿Eliminar la orden <strong>#{{ item.id }}</strong>?</p></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <form method="POST" action="{{ url_for('ordenes_compra.delete', orden_id=item.id) }}" class="d-inline">
+                    <button type="submit" class="btn btn-danger"><i class="bi bi-trash me-1"></i>Eliminar</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

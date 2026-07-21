@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+{% from '_components/table.html' import data_table %}
+
+{% block title %}Proveedores{% endblock %}
+{% block page_title %}Proveedores{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Proveedores</h1>
+        <p class="page-subtitle">{{ total }} proveedor{{ '' if total == 1 else 'es' }} en total</p>
+    </div>
+    <a href="{{ url_for('proveedores.create') }}" class="btn btn-primary">
+        <i class="bi bi-plus-lg me-1"></i>Nuevo proveedor
+    </a>
+</div>
+
+<form method="GET" class="row g-2 mb-3">
+    <div class="col-12 col-md-6 col-lg-4">
+        <input type="search" name="q" value="{{ search }}" class="form-control" placeholder="Buscar por nombre, email o droguería">
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-outline-secondary"><i class="bi bi-search"></i> Buscar</button>
+    </div>
+    {% if search %}
+    <div class="col-auto">
+        <a href="{{ url_for('proveedores.list_view') }}" class="btn btn-link">Limpiar</a>
+    </div>
+    {% endif %}
+</form>
+
+{% set rows = [] %}
+{% for p in items %}
+    {% set activo_badge %}<span class="badge {{ 'bg-success' if p.activo else 'bg-secondary' }}">{{ 'Activo' if p.activo else 'Inactivo' }}</span>{% endset %}
+    {% set _ = rows.append([
+        '<strong>' ~ (p.nombre or '') ~ '</strong>',
+        p.email or '—',
+        p.telefono or '—',
+        p.drogueria or '—',
+        activo_badge,
+        '<div class="btn-group btn-group-sm" role="group">'
+          ~ '<a href="' ~ url_for('proveedores.detail', proveedor_id=p.id) ~ '" class="btn btn-outline-secondary">Ver</a>'
+          ~ '<a href="' ~ url_for('proveedores.update', proveedor_id=p.id) ~ '" class="btn btn-outline-primary">Editar</a>'
+          ~ '<button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#del-' ~ p.id ~ '">Eliminar</button>'
+        ~ '</div>'
+    ]) %}
+{% endfor %}
+
+{{ data_table(
+    ['Nombre', 'Email', 'Teléfono', 'Droguería', 'Estado', 'Acciones'],
+    rows,
+    empty_title='No hay proveedores',
+    empty_text='Sumá tu primer proveedor para poder asociarle productos.',
+    empty_cta_url=url_for('proveedores.create'),
+    empty_cta_label='Nuevo proveedor',
+    empty_icon='bi-truck'
+) }}
+
+{% if total_pages > 1 %}
+<nav class="mt-3">
+    <ul class="pagination">
+        <li class="page-item {{ 'disabled' if page <= 1 else '' }}">
+            <a class="page-link" href="{{ url_for('proveedores.list_view', page=page-1, q=search) }}">Anterior</a>
+        </li>
+        <li class="page-item disabled"><span class="page-link">Página {{ page }} de {{ total_pages }}</span></li>
+        <li class="page-item {{ 'disabled' if page >= total_pages else '' }}">
+            <a class="page-link" href="{{ url_for('proveedores.list_view', page=page+1, q=search) }}">Siguiente</a>
+        </li>
+    </ul>
+</nav>
+{% endif %}
+
+{% for p in items %}
+<div class="modal fade" id="del-{{ p.id }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Confirmar eliminación</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-0">¿Eliminar al proveedor <strong>{{ p.nombre }}</strong>? Esta acción no se puede deshacer.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <form method="POST" action="{{ url_for('proveedores.delete', proveedor_id=p.id) }}" class="d-inline">
+                    <button type="submit" class="btn btn-danger"><i class="bi bi-trash me-1"></i>Eliminar</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endblock %}

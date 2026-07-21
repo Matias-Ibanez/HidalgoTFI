@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+
+{#
+  data_table — render a tabular list of items with an empty state when rows
+  are missing. All cell content is already HTML (caller is responsible for
+  any |safe escaping).
+
+  Params:
+    headers          list[str]                — column headers
+    rows             list[list[str]]          — pre-built cells
+    empty_message    str                      — fallback empty text (deprecated,
+                                                prefer empty_title/empty_text)
+    empty_title      str (optional)           — big empty-state title
+    empty_text       str (optional)           — supporting copy below the title
+    empty_cta_url    str (optional)           — CTA target, e.g. "<module>.create"
+    empty_cta_label  str (optional)           — CTA button label
+    empty_icon       str (optional)           — bootstrap-icons class (default inbox)
+#}
+{% macro data_table(
+       headers,
+       rows,
+       empty_message='Sin datos para mostrar',
+       empty_title='',
+       empty_text='',
+       empty_cta_url='',
+       empty_cta_label='',
+       empty_icon='bi-inbox'
+   ) %}
+    {% if rows %}
+        <div class="table-responsive">
+            <table class="table table-clean align-middle">
+                <thead>
+                    <tr>
+                        {% for h in headers %}<th scope="col">{{ h }}</th>{% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in rows %}
+                    <tr>{% for cell in row %}<td>{{ cell|safe }}</td>{% endfor %}</tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <i class="bi {{ empty_icon }} empty-state-icon"></i>
+            <h3 class="empty-state-title">{{ empty_title or empty_message }}</h3>
+            {% if empty_text %}
+                <p class="empty-state-text">{{ empty_text }}</p>
+            {% endif %}
+            {% if empty_cta_url %}
+                <a href="{{ empty_cta_url }}" class="btn btn-primary">
+                    <i class="bi bi-plus-lg me-1"></i>{{ empty_cta_label or 'Crear nuevo' }}
+                </a>
+            {% endif %}
+        </div>
+    {% endif %}
+{% endmacro %}

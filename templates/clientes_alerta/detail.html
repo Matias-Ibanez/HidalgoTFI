@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+
+{% block title %}Cliente en alerta · {{ item.nombre_paciente }}{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+    <a href="{{ url_for('clientes_alerta.list_view') }}" class="btn btn-link p-0">&larr; Volver al listado</a>
+</div>
+
+<div class="d-flex flex-wrap justify-content-between align-items-start mb-4 gap-2">
+    <div>
+        <h1 class="h3 mb-1">{{ item.nombre_paciente }}</h1>
+        {% set cls = {'pendiente':'bg-warning text-dark','notificado':'bg-success','cancelado':'bg-secondary'}.get(item.estado, 'bg-secondary') %}
+        <span class="badge {{ cls }}">{{ item.estado }}</span>
+        <p class="text-muted mb-0 mt-2">Medicamento solicitado: <strong>{{ item.medicamento_nombre }}</strong></p>
+    </div>
+    <div class="btn-group">
+        <a href="{{ url_for('clientes_alerta.update', cliente_id=item.id) }}" class="btn btn-outline-primary"><i class="bi bi-pencil me-1"></i>Editar</a>
+        <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#delDetail"><i class="bi bi-trash me-1"></i>Eliminar</button>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-12 col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white"><strong>Contacto</strong></div>
+            <ul class="list-group list-group-flush">
+                <li class="list-group-item"><span class="text-muted">Teléfono:</span> {{ item.telefono or '—' }}</li>
+                <li class="list-group-item"><span class="text-muted">Producto:</span>
+                    {% if producto %}<a href="{{ url_for('productos.detail', producto_id=producto.id) }}">{{ producto.nombre }}</a>{% else %}—{% endif %}
+                </li>
+                <li class="list-group-item"><span class="text-muted">Notas:</span><br>{{ item.notas or '—' }}</li>
+            </ul>
+        </div>
+    </div>
+    <div class="col-12 col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white"><strong>Fechas</strong></div>
+            <ul class="list-group list-group-flush">
+                <li class="list-group-item"><span class="text-muted">Fecha de solicitud:</span> {{ (item.fecha_solicitud|string)[:16].replace('T', ' ') }}</li>
+                <li class="list-group-item"><span class="text-muted">Fecha de notificación:</span> {{ (item.fecha_notificacion|string)[:16].replace('T', ' ') if item.fecha_notificacion else '—' }}</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="delDetail" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title">Confirmar eliminación</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body"><p>¿Eliminar este registro?</p></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <form method="POST" action="{{ url_for('clientes_alerta.delete', cliente_id=item.id) }}" class="d-inline">
+                    <button type="submit" class="btn btn-danger"><i class="bi bi-trash me-1"></i>Eliminar</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

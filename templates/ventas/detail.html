@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+
+{% block title %}Venta #{{ item.id }}{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+    <a href="{{ url_for('ventas.list_view') }}" class="btn btn-link p-0">&larr; Volver al listado</a>
+</div>
+
+<div class="d-flex flex-wrap justify-content-between align-items-start mb-4 gap-2">
+    <div>
+        <h1 class="h3 mb-1">Venta #{{ item.id }}</h1>
+        <p class="text-muted mb-0">{{ (item.fecha|string)[:16].replace('T', ' ') }}</p>
+    </div>
+    <div class="btn-group">
+        <a href="{{ url_for('ventas.update', venta_id=item.id) }}" class="btn btn-outline-primary">
+            <i class="bi bi-pencil me-1"></i>Editar
+        </a>
+        <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#delDetail">
+            <i class="bi bi-trash me-1"></i>Eliminar
+        </button>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-12 col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white"><strong>Detalle</strong></div>
+            <ul class="list-group list-group-flush">
+                <li class="list-group-item"><span class="text-muted">Producto:</span>
+                    {% if producto %}<a href="{{ url_for('productos.detail', producto_id=producto.id) }}">{{ producto.nombre }}</a>{% else %}—{% endif %}
+                </li>
+                <li class="list-group-item"><span class="text-muted">Cantidad:</span> {{ item.cantidad or 0 }}</li>
+                <li class="list-group-item"><span class="text-muted">Precio unitario:</span> ${{ '{:,.2f}'.format(item.precio_unitario or 0).replace(',', 'X').replace('.', ',').replace('X', '.') }}</li>
+                <li class="list-group-item"><span class="text-muted">Total:</span> <strong>${{ '{:,.2f}'.format(item.total or 0).replace(',', 'X').replace('.', ',').replace('X', '.') }}</strong></li>
+                <li class="list-group-item"><span class="text-muted">Estado:</span> {{ item.estado or '—' }}</li>
+            </ul>
+        </div>
+    </div>
+    <div class="col-12 col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white"><strong>Pago</strong></div>
+            <ul class="list-group list-group-flush">
+                <li class="list-group-item"><span class="text-muted">Obra social:</span> {{ item.obra_social or 'Particular' }}</li>
+                <li class="list-group-item"><span class="text-muted">Método de pago:</span> {{ item.metodo_pago or '—' }}</li>
+                <li class="list-group-item"><span class="text-muted">Farmacéutico:</span> {{ item.farmaceutico or '—' }}</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="delDetail" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title">Confirmar eliminación</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body"><p>¿Eliminar la venta <strong>#{{ item.id }}</strong>?</p></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <form method="POST" action="{{ url_for('ventas.delete', venta_id=item.id) }}" class="d-inline">
+                    <button type="submit" class="btn btn-danger"><i class="bi bi-trash me-1"></i>Eliminar</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

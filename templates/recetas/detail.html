@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+
+{% block title %}Receta · {{ item.nombre_paciente }}{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+    <a href="{{ url_for('recetas.list_view') }}" class="btn btn-link p-0">&larr; Volver al listado</a>
+</div>
+
+<div class="d-flex flex-wrap justify-content-between align-items-start mb-4 gap-2">
+    <div>
+        <h1 class="h3 mb-1">{{ item.medicamento_nombre }}</h1>
+        <p class="text-muted mb-0">Paciente: {{ item.nombre_paciente }} · {{ (item.fecha|string)[:10] }}</p>
+        {% set cls = {'dispensada':'bg-success','pendiente':'bg-warning text-dark','rechazada':'bg-danger'}.get(item.estado, 'bg-secondary') %}
+        <span class="badge {{ cls }}">{{ item.estado }}</span>
+    </div>
+    <div class="btn-group">
+        <a href="{{ url_for('recetas.update', receta_id=item.id) }}" class="btn btn-outline-primary"><i class="bi bi-pencil me-1"></i>Editar</a>
+        <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#delDetail"><i class="bi bi-trash me-1"></i>Eliminar</button>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-12 col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white"><strong>Paciente y médico</strong></div>
+            <ul class="list-group list-group-flush">
+                <li class="list-group-item"><span class="text-muted">Paciente:</span> {{ item.nombre_paciente }}</li>
+                <li class="list-group-item"><span class="text-muted">DNI:</span> {{ item.paciente_dni or '—' }}</li>
+                <li class="list-group-item"><span class="text-muted">Médico:</span> {{ item.medico_nombre or '—' }}</li>
+                <li class="list-group-item"><span class="text-muted">Dosis:</span> {{ item.dosis or '—' }}</li>
+                <li class="list-group-item"><span class="text-muted">Fecha:</span> {{ (item.fecha|string)[:16].replace('T', ' ') }}</li>
+            </ul>
+        </div>
+    </div>
+    <div class="col-12 col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white"><strong>Medicamento y cobertura</strong></div>
+            <ul class="list-group list-group-flush">
+                <li class="list-group-item"><span class="text-muted">Medicamento (snapshot):</span> {{ item.medicamento_nombre }}</li>
+                <li class="list-group-item"><span class="text-muted">Producto:</span>
+                    {% if producto %}<a href="{{ url_for('productos.detail', producto_id=producto.id) }}">{{ producto.nombre }}</a>{% else %}—{% endif %}
+                </li>
+                <li class="list-group-item"><span class="text-muted">Obra social:</span> {{ item.obra_social or 'Particular' }}</li>
+                <li class="list-group-item"><span class="text-muted">Archivo de receta:</span>
+                    {% if item.archivo_receta_url %}<a href="{{ item.archivo_receta_url }}" target="_blank" rel="noopener">Ver</a>{% else %}—{% endif %}
+                </li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="delDetail" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title">Confirmar eliminación</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body"><p>¿Eliminar esta receta?</p></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <form method="POST" action="{{ url_for('recetas.delete', receta_id=item.id) }}" class="d-inline">
+                    <button type="submit" class="btn btn-danger"><i class="bi bi-trash me-1"></i>Eliminar</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
