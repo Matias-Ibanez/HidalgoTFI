@@ -153,7 +153,8 @@
                 </select>
             </div>
             <div class="col-md-6">
-                {{ text_field('farmaceutico', 'Farmacéutico', v.get('farmaceutico','')) }}
+                {% set f = v.get('farmaceutico','') if v.get('farmaceutico') is not none else '' %}
+                {{ text_field('farmaceutico', 'Farmacéutico', f, help_text='Sesión actual: ' ~ current_user ~ '. Podés cambiarlo si vendés en nombre de otra persona.') }}
             </div>
         </div>
 

@@ -1,8 +1,9 @@
 # Farmacia Hidalgo — TFI
 
 Internal CRUD web app for a pharmacy, built with Flask + Supabase. Minimalist
-Bootstrap 5 UI, no auth (yet), no build step. Designed to be extended later
-with login, RLS, and an n8n automation layer for stock alerts.
+Bootstrap 5 UI, lightweight session-based identity, no build step. Designed
+to be extended later with real auth, RLS, and an n8n automation layer for
+stock alerts.
 
 ## Setup
 
@@ -20,6 +21,8 @@ Edit `.env` and fill in:
 - `SUPABASE_URL` — your project URL, e.g. `https://xxx.supabase.co`
 - `SUPABASE_KEY` — the **service_role** key (server-side only, never expose)
 - `FLASK_SECRET_KEY` — any long random string
+- `FARMACIA_USERS` — comma-separated list of operator names allowed to log in,
+  e.g. `FARMACIA_USERS="Lucia,Mati,Carla"`. No password.
 - `N8N_WEBHOOK_STOCK_URL` — optional, see [Webhook section](#webhook-n8n)
 
 ## Run
@@ -28,7 +31,8 @@ Edit `.env` and fill in:
 python run.py
 ```
 
-Then open <http://localhost:5000>.
+Then open <http://localhost:5000>. The first page is `/login` — pick your
+name from the dropdown to start a session.
 
 ## Docker
 
@@ -73,10 +77,13 @@ so the image itself is safe to share.
 
 | Path | Blueprint | Description |
 |------|-----------|-------------|
+| `/login` | `auth` | Pick your name from `FARMACIA_USERS`. No password. |
 | `/` | `dashboard` | KPI cards + 4 charts (7-day sales, top products, stock status, categories). |
 | `/proveedores` | `proveedores` | Suppliers CRUD with email/phone/drogueria and activo flag. |
 | `/productos` | `productos` | Products CRUD with stock badge (OK / BAJO / CRÍTICO / SIN STOCK) and n8n alert on stock transitions. |
-| `/ventas` | `ventas` | Sales CRUD. On POST, decrements product stock and updates `fecha_ultima_venta`. |
+| `/ventas` | `ventas` | Sales CRUD. On POST, decrements product stock and updates `fecha_ultima_venta`. Login required to mutate. |
+| `/ventas/mias` | `ventas` | Sales attributed to the active operator. |
+| `/reportes/vendedores` | `reportes` | Ranking of sellers by total facturado (window of 7/30/90 days). |
 | `/recetas` | `recetas` | Prescriptions CRUD. `medicamento_nombre` is a snapshot and always required. |
 | `/obras-sociales` | `obras_sociales` | Health-insurance providers CRUD; shows `codigo` and `porcentaje_cobro` prominently. |
 | `/clientes-alerta` | `clientes_alerta` | Customers waiting for out-of-stock medication. Defaults to `pendiente`; toggle `?all=1` to see all. |
@@ -157,23 +164,24 @@ Returns `201 {"ok": true, "id": <new_id>}` or `400` if `telefono` /
 
 ## Known limits
 
-- **No authentication.** Anyone with network access to the app can read or
-  modify anything. Add login (Flask-Login or similar) before exposing.
+- **Lightweight identity, not real auth.** Pick your name from a dropdown.
+  Fine for an internal MVP; replace with Flask-Login + bcrypt before exposing
+  to the internet.
 - **No RLS policies assumed.** The app uses the `service_role` key, which
   bypasses RLS. Use the anon key + RLS once auth is added.
-- **Aggregations are done in Python.** The dashboard fetches rows and sums in
-  Python. For very large datasets, define Postgres views or RPC functions and
-  call them with `.rpc()`. Current approach works comfortably up to a few
-  thousand ventas in the relevant window.
+- **Aggregations are done in Python.** The dashboard and ranking fetch rows
+  and sum in Python. For very large datasets, define Postgres views or RPC
+  functions and call them with `.rpc()`. Current approach works comfortably
+  up to a few thousand ventas in the relevant window.
 - **Ventas stock update is non-atomic.** Insert venta → update stock is two
   separate calls. For low-traffic internal use this is fine; for higher
   throughput wrap both in a Postgres RPC or a Supabase Edge Function.
-- **No CSRF protection.** Will need Flask-WTF or a token middleware once auth
-  is in place.
+- **No CSRF protection.** Will need Flask-WTF or a token middleware once
+  auth is in place.
 
 ## Next steps
 
-- Add Flask-Login and protect every blueprint behind `@login_required`.
+- Replace the dropdown identity with Flask-Login + bcrypt-hashed passwords.
 - Switch to the anon key with RLS policies per role (admin, farmacéutico).
 - Move dashboard aggregations to Postgres views called via `.rpc()`.
 - Replace manual stock decrement on ventas with an RPC that does both writes
@@ -190,8 +198,11 @@ HidalgoTFI/
 ├── webhooks.py               n8n helper
 ├── app/
 │   ├── __init__.py           create_app(), blueprint registration
+│   ├── auth.py               lightweight session identity helpers
+│   ├── errors.py             safe_single / fetch_or_404 / error handlers
 │   ├── utils.py              formatters and helpers
 │   └── blueprints/
+│       ├── auth.py           /login, /logout
 │       ├── dashboard.py
 │       ├── proveedores.py
 │       ├── productos.py
@@ -200,11 +211,15 @@ HidalgoTFI/
 │       ├── obras_sociales.py
 │       ├── clientes_alerta.py
 │       ├── ordenes_compra.py
+│       ├── reportes.py
 │       └── webhooks.py
 ├── templates/
 │   ├── base.html
 │   ├── dashboard.html
+│   ├── auth/                 login screen
+│   ├── reportes/             vendedores ranking
 │   ├── _components/
 │   └── <module>/
+├── tests/                    pytest suite (utils, stock, auth, ventas)
 └── static/css/app.css
 ```

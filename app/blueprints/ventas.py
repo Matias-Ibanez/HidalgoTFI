@@ -6,8 +6,9 @@ import logging
 from datetime import datetime, timezone
 from typing import Any
 
-from flask import Blueprint, flash, redirect, render_template, request, url_for
+from flask import Blueprint, flash, g, redirect, render_template, request, url_for
 
+from app.auth import login_required
 from app.errors import fetch_or_404, safe_single
 from app.services.stock import adjust_stock, check_and_notify_transition, notify_venta
 from app.utils import PAGE_SIZE_DEFAULT, format_currency, to_float, to_int
@@ -129,6 +130,13 @@ def _recover_form(form: Any) -> dict[str, Any]:
     return {key: form.get(key) for key in form}
 
 
+def _resolve_farmaceutico(form_value: str | None) -> str | None:
+    """Prefer the form input (so a senior can register a sale for someone else),
+    otherwise default to the active operator from the session."""
+    raw = (form_value or '').strip()
+    return raw or g.get('current_user')
+
+
 @bp.route('/')
 def list_view() -> str:
     page = max(1, int(request.args.get('page', 1) or 1))
@@ -154,7 +162,56 @@ def list_view() -> str:
     )
 
 
+@bp.route('/mias')
+@login_required
+def mias() -> str:
+    """Show the active operator's most recent sales."""
+    page = max(1, int(request.args.get('page', 1) or 1))
+    user = g.current_user
+    items: list[dict[str, Any]] = []
+    total = 0
+    try:
+        db = get_supabase()
+        start = (page - 1) * _page_size()
+        end = start + _page_size() - 1
+        resp = (
+            db.table('ventas')
+            .select('*', count='exact')
+            .eq('farmaceutico', user)
+            .order('fecha', desc=True)
+            .range(start, end)
+            .execute()
+        )
+        items = list(resp.data or [])
+        total = int(resp.count or 0)
+        product_ids = {v.get('producto_id') for v in items if v.get('producto_id') is not None}
+        name_map: dict[int, str] = {}
+        if product_ids:
+            try:
+                names_resp = db.table('productos').select('id,nombre').in_('id', list(product_ids)).execute()
+                name_map = {p['id']: p.get('nombre') or 'Desconocido' for p in (names_resp.data or [])}
+            except Exception as exc:
+                logger.warning('ventas.mias (product names) failed: %s', exc)
+        for v in items:
+            v['producto_nombre'] = name_map.get(v.get('producto_id'), 'Desconocido')
+            v['total'] = (v.get('cantidad') or 0) * (v.get('precio_unitario') or 0)
+    except Exception as exc:
+        logger.exception('ventas.mias failed')
+        flash(f'No se pudieron cargar tus ventas: {exc}', 'danger')
+
+    total_pages = max(1, (total + _page_size() - 1) // _page_size())
+    return render_template(
+        'ventas/mias.html',
+        items=items,
+        page=page,
+        total_pages=total_pages,
+        total=total,
+        farmaceutico=user,
+    )
+
+
 @bp.route('/nuevo', methods=['GET', 'POST'])
+@login_required
 def create() -> str:
     try:
         db = get_supabase()
@@ -163,7 +220,7 @@ def create() -> str:
         flash('No se pudo conectar con la base de datos. Verificá la configuración.', 'danger')
         return render_template(
             'ventas/form.html',
-            item={},
+            item={'farmaceutico': g.get('current_user') or ''},
             mode='create',
             productos=[],
             obras=[],
@@ -179,6 +236,9 @@ def create() -> str:
     if request.method == 'POST':
         producto_id_raw = (request.form.get('producto_id') or '').strip()
         form_state = _recover_form(request.form)
+        # Pre-fill farmaceutico from session if missing
+        if not (form_state.get('farmaceutico') or '').strip():
+            form_state['farmaceutico'] = g.get('current_user') or ''
         errors: dict[str, str] = {}
 
         if not producto_id_raw:
@@ -229,11 +289,9 @@ def create() -> str:
             'obra_social': obra_social_nombre,
             'metodo_pago': (request.form.get('metodo_pago') or 'Efectivo').strip(),
             'estado': 'completada',
-            'farmaceutico': (request.form.get('farmaceutico') or '').strip() or None,
+            'farmaceutico': _resolve_farmaceutico(request.form.get('farmaceutico')),
         }
 
-        # Look up current stock + thresholds to detect insufficient-stock and to
-        # know which status bucket the product lives in (needed by the webhook helper).
         producto = (
             safe_single('productos', producto_id, select='id,stock_actual,stock_minimo,punto_reorden,nombre')
             or {}
@@ -258,7 +316,6 @@ def create() -> str:
             )
 
         try:
-            # NOTE: non-atomic chained update. For a low-traffic internal tool this is acceptable.
             db.table('ventas').insert(data).execute()
             db.table('productos').update(
                 {
@@ -267,16 +324,12 @@ def create() -> str:
                 }
             ).eq('id', producto_id).execute()
 
-            # Re-fetch the product to get its post-sale stock state (and any
-            # changes to thresholds) so the webhook payload is accurate.
             producto_actualizado = safe_single('productos', producto_id) or producto
 
             flash('Venta registrada correctamente.', 'success')
 
-            # 1) SIEMPRE: notificar la venta a n8n (demo: sin importar estado de stock)
             notify_venta(data, producto_actualizado)
 
-            # 2) Si hubo transición de estado, notificar alerta de stock bajo
             check_and_notify_transition(
                 producto_id=producto_id,
                 old_stock=current_stock,
@@ -301,7 +354,7 @@ def create() -> str:
 
     return render_template(
         'ventas/form.html',
-        item={},
+        item={'farmaceutico': g.get('current_user') or ''},
         mode='create',
         productos=productos,
         obras=obras,
@@ -327,6 +380,7 @@ def detail(venta_id: int) -> str:
 
 
 @bp.route('/<int:venta_id>/editar', methods=['GET', 'POST'])
+@login_required
 def update(venta_id: int) -> str:
     try:
         db = get_supabase()
@@ -361,7 +415,7 @@ def update(venta_id: int) -> str:
         'precio_unitario': precio_unitario,
         'metodo_pago': (request.form.get('metodo_pago') or 'Efectivo').strip(),
         'estado': (request.form.get('estado') or 'completada').strip(),
-        'farmaceutico': (request.form.get('farmaceutico') or '').strip() or None,
+        'farmaceutico': _resolve_farmaceutico(request.form.get('farmaceutico')),
     }
     if errors:
         for msg in errors.values():
@@ -396,15 +450,14 @@ def update(venta_id: int) -> str:
 
 
 @bp.route('/<int:venta_id>/eliminar', methods=['POST'])
+@login_required
 def delete(venta_id: int) -> str:
     db = get_supabase()
     try:
-        # Fetch the venta first so we know producto_id and cantidad to restore
         venta = safe_single('ventas', venta_id, select='producto_id,cantidad') or {}
         producto_id = venta.get('producto_id')
         cantidad = int(venta.get('cantidad') or 0)
 
-        # Fetch product's OLD stock + thresholds BEFORE the sale is removed
         old_stock = 0
         old_minimo = 0
         old_reorden = 0
@@ -416,11 +469,9 @@ def delete(venta_id: int) -> str:
             old_minimo = int(prod.get('stock_minimo') or 0)
             old_reorden = int(prod.get('punto_reorden') or 0)
 
-        # Delete the venta, then restore stock
         db.table('ventas').delete().eq('id', venta_id).execute()
         if producto_id is not None and cantidad > 0:
             adjust_stock(producto_id, +cantidad)
-            # Notify transition (e.g. RECUPERADO if stock goes back to OK)
             check_and_notify_transition(
                 producto_id=producto_id,
                 old_stock=old_stock,

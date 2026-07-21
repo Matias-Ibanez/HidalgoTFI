@@ -6,6 +6,7 @@ import logging
 
 from flask import Flask
 
+from app import auth as auth_helpers
 from app.errors import register_error_handlers
 from app.utils import format_currency
 from config import Config
@@ -34,6 +35,7 @@ def create_app(config_class: type = Config) -> Flask:
 
     app.jinja_env.filters['ars'] = format_currency
 
+    auth_helpers.init_app(app)
     register_error_handlers(app)
     _register_blueprints(app)
 
@@ -46,6 +48,7 @@ def create_app(config_class: type = Config) -> Flask:
 
 def _register_blueprints(app: Flask) -> None:
     from app.blueprints import (
+        auth_bp,
         clientes_alerta_bp,
         dashboard_bp,
         obras_sociales_bp,
@@ -53,10 +56,12 @@ def _register_blueprints(app: Flask) -> None:
         productos_bp,
         proveedores_bp,
         recetas_bp,
+        reportes_bp,
         ventas_bp,
         webhooks_bp,
     )
 
+    app.register_blueprint(auth_bp)
     app.register_blueprint(dashboard_bp)
     app.register_blueprint(proveedores_bp, url_prefix='/proveedores')
     app.register_blueprint(productos_bp, url_prefix='/productos')
@@ -65,4 +70,5 @@ def _register_blueprints(app: Flask) -> None:
     app.register_blueprint(obras_sociales_bp, url_prefix='/obras-sociales')
     app.register_blueprint(clientes_alerta_bp, url_prefix='/clientes-alerta')
     app.register_blueprint(ordenes_compra_bp, url_prefix='/ordenes-compra')
+    app.register_blueprint(reportes_bp, url_prefix='/reportes')
     app.register_blueprint(webhooks_bp, url_prefix='/webhook')

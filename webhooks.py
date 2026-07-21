@@ -1,4 +1,5 @@
 """n8n webhook helpers."""
+
 from __future__ import annotations
 
 import logging
