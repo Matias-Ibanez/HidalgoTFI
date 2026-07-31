@@ -328,14 +328,13 @@ def create() -> str:
 
             flash('Venta registrada correctamente.', 'success')
 
+            # Only fire the VENTA webhook here. The stock-transition webhook
+            # (notify_stock_critico via check_and_notify_transition) is
+            # intentionally NOT triggered on ventas.create, because
+            # notify_venta's payload already carries the resulting stock
+            # status and the receiver (n8n) would otherwise send a duplicate
+            # Telegram message per sale.
             notify_venta(data, producto_actualizado)
-
-            check_and_notify_transition(
-                producto_id=producto_id,
-                old_stock=current_stock,
-                old_minimo=int(producto.get('stock_minimo') or 0),
-                old_reorden=int(producto.get('punto_reorden') or 0),
-            )
 
             return redirect(url_for('ventas.list_view'))
         except Exception as exc:
