@@ -7,7 +7,7 @@ services:
     container_name: farmacia-hidalgo
     restart: unless-stopped
     ports:
-      - "5000:5000"
+      - "15000:5000"
     env_file:
       - .env
     environment:

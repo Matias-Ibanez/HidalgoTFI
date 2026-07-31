@@ -33,6 +33,8 @@ def _patch_supabase(monkeypatch, db):
 
 
 def test_ventas_create_autofills_farmaceutico_from_session(client, monkeypatch):
+    from app.blueprints.auth import FARMACIA_TFI_PASSWORD
+
     monkeypatch.setenv('FARMACIA_USERS', 'Lucia,Mati,Carla')
     db = _stub_supabase()
     _patch_supabase(monkeypatch, db)
@@ -40,7 +42,7 @@ def test_ventas_create_autofills_farmaceutico_from_session(client, monkeypatch):
     monkeypatch.setattr('app.blueprints.ventas.notify_venta', lambda *a, **kw: None)
     monkeypatch.setattr('app.blueprints.ventas.check_and_notify_transition', lambda **kw: None)
 
-    client.post('/login', data={'name': 'Lucia'})
+    client.post('/login', data={'username': 'Lucia', 'password': FARMACIA_TFI_PASSWORD})
 
     resp = client.post(
         '/ventas/nuevo',
@@ -66,6 +68,8 @@ def test_ventas_create_autofills_farmaceutico_from_session(client, monkeypatch):
 
 def test_ventas_create_uses_explicit_farmaceutico_if_submitted(client, monkeypatch):
     """A senior operator can register a sale on behalf of someone else."""
+    from app.blueprints.auth import FARMACIA_TFI_PASSWORD
+
     monkeypatch.setenv('FARMACIA_USERS', 'Lucia,Mati,Carla')
     db = _stub_supabase()
     _patch_supabase(monkeypatch, db)
@@ -73,7 +77,7 @@ def test_ventas_create_uses_explicit_farmaceutico_if_submitted(client, monkeypat
     monkeypatch.setattr('app.blueprints.ventas.notify_venta', lambda *a, **kw: None)
     monkeypatch.setattr('app.blueprints.ventas.check_and_notify_transition', lambda **kw: None)
 
-    client.post('/login', data={'name': 'Lucia'})
+    client.post('/login', data={'username': 'Lucia', 'password': FARMACIA_TFI_PASSWORD})
 
     client.post(
         '/ventas/nuevo',

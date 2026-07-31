@@ -21,9 +21,11 @@ Edit `.env` and fill in:
 - `SUPABASE_URL` — your project URL, e.g. `https://xxx.supabase.co`
 - `SUPABASE_KEY` — the **service_role** key (server-side only, never expose)
 - `FLASK_SECRET_KEY` — any long random string
-- `FARMACIA_USERS` — comma-separated list of operator names allowed to log in,
-  e.g. `FARMACIA_USERS="Lucia,Mati,Carla"`. No password.
 - `N8N_WEBHOOK_STOCK_URL` — optional, see [Webhook section](#webhook-n8n)
+
+> Note: `FARMACIA_USERS` is no longer required. The login screen now asks for a
+> username plus a shared password (`FarmaciaTFI`, hardcoded in
+> `app/blueprints/auth.py`).
 
 ## Run
 
@@ -31,8 +33,8 @@ Edit `.env` and fill in:
 python run.py
 ```
 
-Then open <http://localhost:5000>. The first page is `/login` — pick your
-name from the dropdown to start a session.
+Then open <http://localhost:5000>. The first page is `/login` — enter any
+username and the shared password `FarmaciaTFI` to start a session.
 
 ## Docker
 
@@ -77,7 +79,7 @@ so the image itself is safe to share.
 
 | Path | Blueprint | Description |
 |------|-----------|-------------|
-| `/login` | `auth` | Pick your name from `FARMACIA_USERS`. No password. |
+| `/login` | `auth` | Username + password. Password is the hardcoded `FarmaciaTFI` shared secret. |
 | `/` | `dashboard` | KPI cards + 4 charts (7-day sales, top products, stock status, categories). |
 | `/proveedores` | `proveedores` | Suppliers CRUD with email/phone/drogueria and activo flag. |
 | `/productos` | `productos` | Products CRUD with stock badge (OK / BAJO / CRÍTICO / SIN STOCK) and n8n alert on stock transitions. |
@@ -164,9 +166,10 @@ Returns `201 {"ok": true, "id": <new_id>}` or `400` if `telefono` /
 
 ## Known limits
 
-- **Lightweight identity, not real auth.** Pick your name from a dropdown.
-  Fine for an internal MVP; replace with Flask-Login + bcrypt before exposing
-  to the internet.
+- **Lightweight identity, not real auth.** Login accepts any username plus
+  the hardcoded shared password `FarmaciaTFI` (see
+  `app/blueprints/auth.py`). Fine for an internal MVP; replace with
+  Flask-Login + bcrypt + per-user accounts before exposing to the internet.
 - **No RLS policies assumed.** The app uses the `service_role` key, which
   bypasses RLS. Use the anon key + RLS once auth is added.
 - **Aggregations are done in Python.** The dashboard and ranking fetch rows
@@ -181,7 +184,7 @@ Returns `201 {"ok": true, "id": <new_id>}` or `400` if `telefono` /
 
 ## Next steps
 
-- Replace the dropdown identity with Flask-Login + bcrypt-hashed passwords.
+- Replace the hardcoded shared password with Flask-Login + bcrypt-hashed per-user passwords.
 - Switch to the anon key with RLS policies per role (admin, farmacéutico).
 - Move dashboard aggregations to Postgres views called via `.rpc()`.
 - Replace manual stock decrement on ventas with an RPC that does both writes

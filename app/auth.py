@@ -1,8 +1,13 @@
 """Lightweight session-based identity.
 
-The MVP doesn't ship a real auth system. Each operator picks a name from a
-short list declared in ``FARMACIA_USERS`` (env var). The chosen name is kept
-in the Flask session and exposed as ``g.current_user`` on every request.
+The MVP ships a minimal login: the operator types a username and the
+shared hardcoded password (see ``app.blueprints.auth.FARMACIA_TFI_PASSWORD``).
+The chosen username is kept in the Flask session and exposed as
+``g.current_user`` on every request.
+
+``FARMACIA_USERS`` and ``list_users()`` are kept for backward compatibility
+with existing test fixtures, but the ``/login`` route no longer consults
+them — the password gate is the only authentication check.
 
 Use ``login_required`` to guard a view, and ``current_user()`` / ``g.current_user``
 to read the active operator in views and templates.

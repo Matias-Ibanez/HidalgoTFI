@@ -7,18 +7,31 @@
     <div class="login-header">
         <div class="login-icon"><i class="bi bi-capsule"></i></div>
         <h1 class="login-title">Farmacia Hidalgo</h1>
-        <p class="login-subtitle">Elegí tu nombre para registrar las ventas y operaciones.</p>
+        <p class="login-subtitle">Ingresá tu usuario y contraseña para acceder.</p>
     </div>
 
-    {% if users %}
     <form method="POST" action="{{ url_for('auth.login') }}" class="login-form">
-        <label class="form-label" for="field-name">Operador/a</label>
-        <select id="field-name" name="name" class="form-select form-select-lg" required>
-            <option value="" disabled {% if not target %}selected{% endif %}>— Seleccioná tu nombre —</option>
-            {% for u in users %}
-                <option value="{{ u }}" {% if target == u %}selected{% endif %}>{{ u }}</option>
-            {% endfor %}
-        </select>
+        <label class="form-label" for="field-username">Usuario</label>
+        <input
+            type="text"
+            id="field-username"
+            name="username"
+            class="form-control form-control-lg"
+            value="{{ target or '' }}"
+            required
+            autocomplete="username"
+        >
+
+        <label class="form-label mt-3" for="field-password">Contraseña</label>
+        <input
+            type="password"
+            id="field-password"
+            name="password"
+            class="form-control form-control-lg"
+            required
+            autocomplete="current-password"
+        >
+
         <button type="submit" class="btn btn-primary btn-lg w-100 mt-3" id="submit-btn">
             <i class="bi bi-box-arrow-in-right me-1"></i>
             <span class="btn-label">Entrar</span>
@@ -27,18 +40,10 @@
     <p class="login-foot text-muted small mt-3 mb-0">
         Esta sesión queda registrada hasta que cierres sesión o cierres el navegador.
     </p>
-    {% else %}
-    <div class="alert alert-warning small mt-3 mb-0">
-        No hay usuarios configurados. Definí la variable
-        <code>FARMACIA_USERS</code> en tu archivo <code>.env</code>
-        (ej: <code>FARMACIA_USERS="Lucía,Mati,Carla"</code>) y reiniciá la app.
-    </div>
-    {% endif %}
 </div>
 {% endblock %}
 
 {% block scripts %}
-{% if users %}
 <script>
 (function () {
     const form = document.querySelector('.login-form');
@@ -51,5 +56,4 @@
     });
 })();
 </script>
-{% endif %}
 {% endblock %}

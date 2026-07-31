@@ -14,8 +14,10 @@ class _StubResp:
 
 
 def _login(client, name: str = 'Lucia'):
-    """Helper: set FARMACIA_USERS and authenticate the test client."""
-    resp = client.post('/login', data={'name': name})
+    """Helper: authenticate the test client with the hardcoded password."""
+    from app.blueprints.auth import FARMACIA_TFI_PASSWORD
+
+    resp = client.post('/login', data={'username': name, 'password': FARMACIA_TFI_PASSWORD})
     return resp
 
 
